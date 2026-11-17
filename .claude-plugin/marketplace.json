@@ -1,0 +1,5 @@
+{
+  "name": "office-buddy",
+  "owner": { "name": "Jaehyun Kim" },
+  "plugins": [{ "name": "office-buddy", "source": "./" }]
+}

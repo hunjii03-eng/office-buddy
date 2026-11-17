@@ -1,0 +1,80 @@
+import { describe, expect, test } from 'claude-code/testing'
+
+import { activityFor, advance, INITIAL, renderScene } from './scene'
+
+describe('activityFor', () => {
+  test('웹 검색은 도서관으로 간다', async () => {
+    const activity = activityFor('WebSearch', { query: '조리원' })
+    expect(activity.station).toBe('library')
+    expect(activity.tag).toBe('조리원')
+  })
+
+  test('WebFetch는 호스트를 섹터로 쓴다', async () => {
+    expect(activityFor('WebFetch', { url: 'https://example.com/a/b' }).tag).toBe('example.com')
+  })
+
+  test('파일 경로는 파일 이름만 보여준다', async () => {
+    expect(activityFor('Read', { file_path: 'C:\\a\\b\\c.ts' }).tag).toBe('c.ts')
+  })
+})
+
+describe('advance', () => {
+  test('자리를 옮기면 걸어온 곳을 기억한다', async () => {
+    const moved = advance(INITIAL, activityFor('WebSearch', { query: 'q' }))
+    expect(moved.from).toBe('desk')
+    expect(moved.station).toBe('library')
+  })
+
+  test('같은 활동이면 걷기를 다시 시작하지 않는다', async () => {
+    const moved = advance(INITIAL, activityFor('WebSearch', { query: 'q' }))
+    expect(advance(moved, activityFor('WebSearch', { query: 'q' })).from).toBe('desk')
+  })
+
+  test('자리와 작업이 같아도 문구는 새것으로 바뀐다', async () => {
+    const stopped = { ...INITIAL, headline: '하던 일을 멈췄어요' }
+    expect(advance(stopped, INITIAL).headline).toBe(INITIAL.headline)
+  })
+
+  test('처음 상태로 돌아가도 복장은 그대로다', async () => {
+    const working = advance({ ...INITIAL, outfit: 'suit' }, activityFor('WebSearch', { query: 'q' }))
+    expect(advance(working, INITIAL).outfit).toBe('suit')
+  })
+})
+
+describe('기다려 달라는 말', () => {
+  const LINE = '잠시만 더 기다려주세요'
+  const working = { ...INITIAL, mode: 'run' as const, isTakingLong: true }
+
+  test('일하는 중이면 하던 설명과 함께 보이고 답을 기다리거나 끝났으면 안 보인다', async () => {
+    const drawn = renderScene({ ...working, say: '서버 로그를 확인할게요' }).source
+    expect(drawn.includes(LINE)).toBe(true)
+    expect(drawn.includes('서버 로그를')).toBe(true)
+    expect(renderScene({ ...working, mode: 'write' }).source.includes(LINE)).toBe(true)
+    for (const mode of ['ask', 'report', 'idle', 'error', 'home'] as const) expect(renderScene({ ...working, mode }).source.includes(LINE)).toBe(false)
+    expect(renderScene({ ...working, isTakingLong: false }).source.includes(LINE)).toBe(false)
+  })
+
+  test('다른 작업으로 옮겨 가도 유지되고 쉬는 상태로 돌아가면 풀린다', async () => {
+    expect(advance(working, activityFor('Read', { file_path: 'a.ts' })).isTakingLong).toBe(true)
+    expect(advance(working, INITIAL).isTakingLong).toBe(false)
+  })
+})
+
+describe('renderScene', () => {
+  test('도구 입력의 특수문자를 이스케이프한다', async () => {
+    const scene = advance(INITIAL, activityFor('WebSearch', { query: '<script>' }))
+    expect(renderScene(scene).source.includes('<script>')).toBe(false)
+  })
+
+  test('XML에 넣을 수 없는 글자는 빼고 나머지는 그대로 그린다', async () => {
+    const drawn = renderScene({ ...INITIAL, say: `빨간\u001b[31m글자\u0001 \ud83d끝 😀` }).source
+    expect(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(drawn)).toBe(false)
+    expect(/[\ud800-\udfff]/u.test(drawn)).toBe(false)
+    expect(drawn.includes('빨간글자 끝 😀')).toBe(true)
+  })
+
+  test('답변을 쓰는 동안에는 작게 그린다', async () => {
+    const scene = advance(INITIAL, { station: 'desk', mode: 'write', headline: '', tag: '' })
+    expect(renderScene(scene).width < renderScene(INITIAL).width).toBe(true)
+  })
+})

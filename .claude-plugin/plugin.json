@@ -1,0 +1,30 @@
+{
+  "name": "office-buddy",
+  "version": "0.4.0",
+  "description": "Shows what Claude is doing as a character in a little office, who hands in the answer as a report",
+  "author": { "name": "Jaehyun Kim" },
+  "license": "MIT",
+  "repository": "https://github.com/hunjii03-eng/office-buddy",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "hideAnswers": {
+      "type": "boolean",
+      "title": "Hide answers until the report is opened",
+      "description": "Hides the reply in the transcript until its report is opened in the pane",
+      "default": false
+    },
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "The language of the office and the game. Auto follows the system language",
+      "options": ["auto", "ko", "en", "ja", "zh", "es", "fr", "de"],
+      "default": "auto"
+    },
+    "topUpUrl": {
+      "type": "string",
+      "title": "Top-up page",
+      "description": "The https page the top-up choice opens",
+      "default": "https://claude.ai/settings/usage"
+    }
+  }
+}
