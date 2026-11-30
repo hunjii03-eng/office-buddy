@@ -1,0 +1,28 @@
+name: codex-test
+on:
+  push:
+    branches: [codex-test]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Unit tests
+        working-directory: office-buddy-codex
+        run: node --no-warnings --test office.test.mjs
+      - name: Install Codex
+        run: npm install --no-save --prefix "$RUNNER_TEMP/codex" @openai/codex@0.172.0
+      - name: Run with the real Codex CLI
+        run: node --no-warnings real-codex.mjs "$RUNNER_TEMP/codex/node_modules/.bin/codex"

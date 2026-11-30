@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex Office</title>
+<style>
+  :root { --bg: #ffffff; --ink: #191919; --sub: #8b8b93; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font-family: system-ui, "Malgun Gothic", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; }
+  #office svg { display: block; width: 100%; height: auto; }
+  #status { margin: 8px 0 4px; font-weight: 600; }
+  #offline { color: var(--sub); font-size: 14px; }
+  ul { margin: 0; padding: 0; list-style: none; color: var(--sub); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <div id="office"></div>
+  <p id="status" aria-live="polite"></p>
+  <p id="offline" hidden></p>
+  <ul id="log"></ul>
+</main>
+<script>
+  const office = document.getElementById('office')
+  const status = document.getElementById('status')
+  const offline = document.getElementById('offline')
+  const log = document.getElementById('log')
+  const stream = new EventSource(`/stream${location.search}&lang=${encodeURIComponent((navigator.languages ?? [navigator.language]).join(','))}`)
+  let drawn = ''
+
+  stream.onopen = () => { offline.hidden = true }
+  stream.onerror = () => { offline.hidden = false }
+  stream.onmessage = message => {
+    const next = JSON.parse(message.data)
+    // 같은 그림을 다시 넣으면 걷는 애니메이션이 처음부터 다시 돈다
+    if (next.svg !== drawn) {
+      office.innerHTML = next.svg
+      drawn = next.svg
+    }
+    status.textContent = next.headline
+    offline.textContent = next.offline
+    document.title = next.title
+    document.documentElement.lang = next.locale
+    log.replaceChildren(...next.log.map(line => {
+      const item = document.createElement('li')
+      item.textContent = line
+      return item
+    }))
+  }
+</script>
+</body>
+</html>
