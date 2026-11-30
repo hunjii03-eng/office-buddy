@@ -1,6 +1,6 @@
 import type { ClientModule, ClientSurface } from 'claude-code'
 
-import { pickLocale, systemLocale, translate } from './i18n.ts'
+import { pickLocale, systemLocale, translate } from './i18n'
 
 // 그림은 패널이 그리고, 이 칸은 클릭해서 키보드 입력만 받아 패널로 넘긴다
 const KeyboardArea: ClientModule<{ locale?: string }> = (props, surface: ClientSurface) => {

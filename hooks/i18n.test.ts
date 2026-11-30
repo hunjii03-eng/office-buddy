@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { localeFromSetting, LOCALES, pickLocale, textWidth, translate, translationRows } from './i18n.ts'
+import { localeFromSetting, LOCALES, pickLocale, textWidth, translate, translationRows } from './i18n'
 import { INITIAL, renderScene } from './scene'
 import { newGame } from './game'
 import { renderGame } from './game-scene'

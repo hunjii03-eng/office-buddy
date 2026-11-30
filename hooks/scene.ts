@@ -1,6 +1,6 @@
 import type { Activity, Mode, Outfit, Scene, Station } from '../types'
-import { textWidth, translate, widthOf } from './i18n.ts'
-import type { Locale } from './i18n.ts'
+import { textWidth, translate, widthOf } from './i18n'
+import type { Locale } from './i18n'
 
 // 바닥 격자 좌표: x는 오른쪽 아래, y는 왼쪽 아래, z는 위로 간다
 type Point = readonly [number, number]
@@ -448,9 +448,33 @@ const bubble = (scene: Scene, x: number, y: number, isCompact: boolean, locale: 
     ${texts}`
 }
 
-export const renderScene = (scene: Scene, locale: Locale = 'ko') => {
+// 움직임 줄이기를 켠 사람에게 보여 줄 그림: 움직임을 모두 빼고 끝난 모습으로 둔다
+const stillOf = (body: string) =>
+  body
+    .replace(/<g opacity="0"><set [^>]*\/>/g, '<g>')
+    .replace(/<(?:animateTransform|animate|set)\b[^>]*\/>/g, '')
+    .replace(/stroke-dashoffset="[^"]*"/g, 'stroke-dashoffset="0"')
+
+// 스타일을 쓸 수 없는 곳에서는 display="none"이 남아 움직이는 그림만 보인다
+const MOTION_STYLE = '<style>@media (prefers-reduced-motion: reduce){.office-moving{display:none}.office-still{display:inline}}</style>'
+
+const layers = (scene: Scene, locale: Locale, isStill: boolean) => {
   const { seconds } = walkOf(scene)
   const [x, y] = iso(...SPOTS[scene.station].at)
+  const isCompact = scene.mode === 'write'
+  const world = isCompact
+    ? ''
+    : `${plate()}${library()}${archive()}${server()}${door()}${workbench()}${scene.mode === 'delegate' ? after(seconds, figure(...iso(8.9, 5.9), 'plain', -1, '', '', '')) : ''}${meetingTable()}`
+  const body = `${world}
+  ${desk(scene)}
+  ${isStill && scene.mode === 'home' ? '' : character(scene)}
+  ${after(seconds, overlays[scene.mode](x, y, seconds, locale))}
+  ${after(seconds, bubble(scene, x, y, isCompact, locale))}`
+
+  return isStill ? stillOf(body) : body
+}
+
+export const renderScene = (scene: Scene, locale: Locale = 'ko') => {
   // 답변을 쓰는 동안에는 노트북 앞만 조그맣게 보여준다
   const isCompact = scene.mode === 'write'
   const view = isCompact ? '205 195 200 125' : '0 0 640 450'
@@ -463,18 +487,13 @@ export const renderScene = (scene: Scene, locale: Locale = 'ko') => {
     <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
     <filter id="wide" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
   </defs>`
-  const world = isCompact
-    ? ''
-    : `${plate()}${library()}${archive()}${server()}${door()}${workbench()}${scene.mode === 'delegate' ? after(seconds, figure(...iso(8.9, 5.9), 'plain', -1, '', '', '')) : ''}${meetingTable()}`
 
   const source = `<svg xmlns="http://www.w3.org/2000/svg" xml:lang="${locale}" width="${width}" height="${height}" viewBox="${view}" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
   ${defs}
   <rect width="640" height="450" fill="#fff"/>
-  ${world}
-  ${desk(scene)}
-  ${character(scene)}
-  ${after(seconds, overlays[scene.mode](x, y, seconds, locale))}
-  ${after(seconds, bubble(scene, x, y, isCompact, locale))}
+  ${MOTION_STYLE}
+  <g class="office-moving">${layers(scene, locale, false)}</g>
+  <g class="office-still" display="none">${layers({ ...scene, from: scene.station }, locale, true)}</g>
 </svg>`
 
   return { source, width, height }

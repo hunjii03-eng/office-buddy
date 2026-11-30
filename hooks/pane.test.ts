@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 
-import { systemLocale, translate } from './i18n.ts'
+import { systemLocale, translate } from './i18n'
 
 const tr = (text: string) => translate(systemLocale(), text)
 

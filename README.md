@@ -69,6 +69,7 @@ claude plugin uninstall office-buddy@office-buddy
 - **광고는 시험용입니다.** 패널에서 보고서를 열 때 실제 광고 없이 5초짜리 자리 표시만 나옵니다. 하루 20번을 넘기면 무료 설정에서는 보고서가 열리지 않으니 `/office-plan paid`로 바꾸세요.
 - **네트워크:** 인터넷 연결을 확인하려고 20초마다 `https://api.anthropic.com`에 내용 없는 HEAD 요청을 보냅니다. 대화 내용은 보내지 않습니다.
 - **프롬프트:** 말풍선에 쓸 설명을 받으려고 시스템 프롬프트에 안내 한 문장을 더합니다.
+- **움직임 줄이기:** 컴퓨터에서 움직임(애니메이션) 줄이기를 켜 두면 캐릭터가 걷거나 움직이지 않고 끝난 모습만 보여 줍니다. The scene stays still when your system asks for reduced motion.
 - **복장:** Opus는 정장, Sonnet은 후드티, 그 밖의 모델은 기본 복장입니다.
 - **번역:** 7개 언어 번역은 Claude가 했고 원어민 검수 전입니다.
 

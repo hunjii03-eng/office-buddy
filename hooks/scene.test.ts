@@ -73,6 +73,23 @@ describe('renderScene', () => {
     expect(drawn.includes('빨간글자 끝 😀')).toBe(true)
   })
 
+  test('움직임 줄이기용 그림에는 움직임이 없고 같은 말이 보인다', async () => {
+    for (const mode of ['idle', 'think', 'search', 'read', 'edit', 'run', 'delegate', 'ask', 'write', 'report', 'error', 'home', 'phone'] as const) {
+      const { source } = renderScene({ ...INITIAL, station: 'server', from: 'desk', mode, say: '확인할게요' })
+      const [moving, still] = source.split('<g class="office-still" display="none">') as [string, string]
+      expect(/<animate|<set/.test(moving)).toBe(true)
+      expect(/<animate|<set|opacity="0"|dashoffset="[^0]/.test(still)).toBe(false)
+      if (mode !== 'write') expect(still.includes('확인할게요')).toBe(true)
+      expect(source.includes('prefers-reduced-motion')).toBe(true)
+      expect(source.length < 131072).toBe(true)
+    }
+  })
+
+  test('움직임 줄이기용 그림에서 퇴근하면 캐릭터가 없다', async () => {
+    const still = renderScene({ ...INITIAL, station: 'door', mode: 'home' }).source.split('office-still" display')[1] ?? ''
+    expect(still.includes('url(#head)')).toBe(false)
+  })
+
   test('답변을 쓰는 동안에는 작게 그린다', async () => {
     const scene = advance(INITIAL, { station: 'desk', mode: 'write', headline: '', tag: '' })
     expect(renderScene(scene).width < renderScene(INITIAL).width).toBe(true)

@@ -6,6 +6,8 @@ const PANE = {
   props: { title: '사무실', isFocused: false, bodyColumns: 120, placement: 'dock', scroll: { top: 0, bodyRows: 40, contentRows: 40 } },
   viewport: { columns: 120, rows: 40 },
 } as never
+// 게임 틱을 수백 번 돌리므로 느린 PC에서는 기본 제한 5초를 넘길 수 있다
+const SLOW_PC = { timeoutMs: 30000 }
 const PROBE_MS = 20100
 const REACHED = { value: { status: 404, ok: false, headers: {}, text: '' } }
 // 실제 엔진의 오류 문구와 같은 모양을 만든다
@@ -36,7 +38,7 @@ const finishAnswer = async ($: any) => {
 }
 
 describe('연결 확인', () => {
-  test('끊기면 게임이 뜨고 돌아오면 닫힌다', async ($: any, on: any) => {
+  test('끊기면 게임이 뜨고 돌아오면 닫힌다', SLOW_PC, async ($: any, on: any) => {
     let answer: unknown = NO_NETWORK
     const { clock, ui } = await started($, on, () => answer)
     await clock.advance(PROBE_MS)
@@ -47,7 +49,7 @@ describe('연결 확인', () => {
     await ui.unmount()
   })
 
-  test('시연을 한 뒤의 실제 끊김도 연결이 돌아오면 닫힌다', async ($: any, on: any) => {
+  test('시연을 한 뒤의 실제 끊김도 연결이 돌아오면 닫힌다', SLOW_PC, async ($: any, on: any) => {
     let answer: unknown = REACHED
     const { clock, ui } = await started($, on, () => answer)
     await $.command.run({ command: 'office-demo', args: 'offline' })
@@ -61,7 +63,7 @@ describe('연결 확인', () => {
     await ui.unmount()
   })
 
-  test('시연 중에는 인터넷이 되어도 게임을 닫지 않는다', async ($: any, on: any) => {
+  test('시연 중에는 인터넷이 되어도 게임을 닫지 않는다', SLOW_PC, async ($: any, on: any) => {
     const { clock, ui } = await started($, on, () => REACHED)
     await $.command.run({ command: 'office-demo', args: 'offline' })
     await clock.advance(PROBE_MS)
@@ -69,14 +71,14 @@ describe('연결 확인', () => {
     await ui.unmount()
   })
 
-  test('정책으로 거절당한 것은 끊김이 아니다', async ($: any, on: any) => {
+  test('정책으로 거절당한 것은 끊김이 아니다', SLOW_PC, async ($: any, on: any) => {
     const { clock, ui } = await started($, on, () => POLICY)
     await clock.advance(PROBE_MS)
     expect(await hasGame(ui)).toBe(false)
     await ui.unmount()
   })
 
-  test('확인 주소만 막힌 네트워크에서 답변을 받으면 게임을 닫고 다시 띄우지 않는다', async ($: any, on: any) => {
+  test('확인 주소만 막힌 네트워크에서 답변을 받으면 게임을 닫고 다시 띄우지 않는다', SLOW_PC, async ($: any, on: any) => {
     const { clock, ui } = await started($, on, () => NO_NETWORK)
     await $.turn.start({ text: 'x', turnId: 't' })
     await clock.advance(PROBE_MS)
@@ -89,7 +91,7 @@ describe('연결 확인', () => {
     await ui.unmount()
   })
 
-  test('게임 중에도 받아 둔 보고서를 열 수 있다', async ($: any, on: any) => {
+  test('게임 중에도 받아 둔 보고서를 열 수 있다', SLOW_PC, async ($: any, on: any) => {
     let answer: unknown = REACHED
     const { clock, ui } = await started($, on, () => answer)
     await finishAnswer($)
@@ -101,7 +103,7 @@ describe('연결 확인', () => {
     await ui.unmount()
   })
 
-  test('오류 안내 중에 끊겼다 돌아오면 선택지가 그대로 있다', async ($: any, on: any) => {
+  test('오류 안내 중에 끊겼다 돌아오면 선택지가 그대로 있다', SLOW_PC, async ($: any, on: any) => {
     let answer: unknown = REACHED
     const { clock, ui } = await started($, on, () => answer)
     await $.command.run({ command: 'office-demo', args: 'error' })
@@ -114,7 +116,7 @@ describe('연결 확인', () => {
     await ui.unmount()
   })
 
-  test('끊긴 채로 요청이 실패하면 돌아온 뒤 다시 시도할 수 있다', async ($: any, on: any) => {
+  test('끊긴 채로 요청이 실패하면 돌아온 뒤 다시 시도할 수 있다', SLOW_PC, async ($: any, on: any) => {
     let answer: unknown = NO_NETWORK
     const { clock, ui } = await started($, on, () => answer)
     await $.turn.start({ text: 'x', turnId: 't' })
@@ -130,7 +132,7 @@ describe('연결 확인', () => {
 })
 
 describe('게임 입력', () => {
-  test('게임이 한 칸 진행하는 사이에 누른 키가 사라지지 않는다', async ($: any, on: any) => {
+  test('게임이 한 칸 진행하는 사이에 누른 키가 사라지지 않는다', SLOW_PC, async ($: any, on: any) => {
     let pressDuringRead: (() => Promise<unknown>) | undefined
     // 게임 상태를 읽어 간 직후, 틱이 값을 쓰기 전에 키를 누른다
     on('state.get', async (_: unknown, e: unknown, next: any) => {

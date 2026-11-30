@@ -8,8 +8,8 @@ import { letterOf, NO_SITUATION, OFFLINE, ON_THE_PHONE, outfitFor, situationForE
 import { activityFor, advance, INITIAL, isGathering, LONG_WAIT_LINE, logLine, renderScene, showsLongWait } from './scene'
 import { launch, newGame, steer, stepGame, TICKS_PER_SECOND } from './game'
 import { renderGame, SCENE_HEIGHT, SCENE_WIDTH } from './game-scene'
-import { localeFromSetting, systemLocale, translate, translateLogLine } from './i18n.ts'
-import type { Locale } from './i18n.ts'
+import { localeFromSetting, systemLocale, translate, translateLogLine } from './i18n'
+import type { Locale } from './i18n'
 
 const PANE = 'office-buddy'
 const GAME_TICK_MS = 66

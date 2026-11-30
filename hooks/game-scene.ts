@@ -1,8 +1,8 @@
 // 사무실 그림과 같은 말투로 게임을 그린다: 윤곽선 없이 면과 부드러운 그림자, 흰 말풍선 카드, 흑백
 import { framesOf, GOAL, HEIGHT, paletteOf, SHIP, SHIP_TOP, WIDTH, ZONE_STARTS, zoneHeadline, zoneOf } from './game'
 import type { Game, Kind, Obstacle } from './game'
-import { textWidth, translate } from './i18n.ts'
-import type { Locale } from './i18n.ts'
+import { textWidth, translate } from './i18n'
+import type { Locale } from './i18n'
 
 const SCALE = 6
 export const SCENE_WIDTH = WIDTH * SCALE
@@ -14,7 +14,7 @@ const GROUND_TOP = 103
 
 const num = (value: number) => Number(value.toFixed(1))
 
-const DEFS = `<defs>
+const DEFS = `<style>@media (prefers-reduced-motion: reduce){.calm-hidden{display:none}.calm-still{transform:none}}</style><defs>
   <linearGradient id="lead" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#3c3c42"/><stop offset="1" stop-color="#1b1b1e"/></linearGradient>
   <linearGradient id="mate" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfcfd5"/></linearGradient>
   <radialGradient id="head" cx="0.38" cy="0.3" r="0.85"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c4c4cc"/></radialGradient>
@@ -96,7 +96,7 @@ const blob = (w: number, h: number) =>
 const drawRock = (game: Game, body: string, w: number, h: number) => {
   const crater = body === 'lead' ? '#5d5d64' : '#b4b4bb'
 
-  return `<g transform="rotate(${num((game.ticks * 0.9) % 360)} ${w / 2} ${h / 2})">
+  return `<g class="calm-still" transform="rotate(${num((game.ticks * 0.9) % 360)} ${w / 2} ${h / 2})">
     <path d="${blob(w, h)}" fill="url(#${body})"/>
     <circle cx="${num(w * 0.34)}" cy="${num(h * 0.36)}" r="${num(h * 0.15)}" fill="${crater}"/>
     <circle cx="${num(w * 0.68)}" cy="${num(h * 0.6)}" r="${num(h * 0.11)}" fill="${crater}"/>
@@ -120,7 +120,7 @@ const drawRinged = () => `<g transform="rotate(-12 20.5 11.5)">
 const drawFlare = (game: Game) => {
   const spin = (game.ticks * 3) % 360
 
-  return `<g transform="rotate(${spin} 6.5 6.5)">
+  return `<g class="calm-still" transform="rotate(${spin} 6.5 6.5)">
     ${[0, 45, 90, 135, 180, 225, 270, 315].map(angle => `<rect x="6.1" y=".1" width=".8" height="2.4" rx=".4" fill="#ffffff" transform="rotate(${angle} 6.5 6.5)"/>`).join('')}
   </g><circle cx="6.5" cy="6.5" r="4.4" fill="url(#flare)"/>`
 }
@@ -283,7 +283,7 @@ export const renderGame = (game: Game, locale: Locale = 'ko') => {
   ${drawStars(game, light)}
   ${drawClouds(game, zone, isLightSky)}
   ${drawSun(game, zone)}
-  ${drawSpeedLines(game, isLightSky)}
+  <g class="calm-hidden">${drawSpeedLines(game, isLightSky)}</g>
   ${drawGround(game)}
   ${game.obstacles.map(one => drawObstacle(game, one, body)).join('')}
   ${drawShip(game, body, isLightSky)}
