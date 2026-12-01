@@ -7,9 +7,9 @@ The rest of the time, it shows what Claude Code is doing as a character in a sma
 
 **[Play it in your browser](https://hunjii03-eng.github.io/office-buddy/)**, with nothing to install. On a phone, you can add it to the home screen and play offline.
 
-![The rocket game that appears when the connection drops, then the office character searching, editing a file, running a command and handing in a report](docs/demo.gif)
+<a href="https://hunjii03-eng.github.io/office-buddy/"><img src="docs/short-en.gif" width="400" alt="The office character is at work, the internet drops, and it flies a rocket to the sun"></a>
 
-<sub>Shown with a sample task. The game part is sped up.</sub>
+<sub>Shown with a sample task. The game part is sped up. <a href="docs/short-en.mp4">Video (10 seconds)</a></sub>
 
 - **Offline:** the rocket game starts within about 20 seconds, and you are back in the office once the connection returns.
 - **Working:** it walks to the bookshelf to search the web, to the cabinet to read files, to the workbench to edit them and to the server corner to run commands.
@@ -19,6 +19,10 @@ The rest of the time, it shows what Claude Code is doing as a character in a sma
 It needs no account of its own and no server. The scene is drawn inside Claude Code, in seven languages.
 
 > **Where the pictures show:** the Claude desktop app draws the office and the game. In a terminal, the panel is text only and there is no game. VS Code has no game either, and neither VS Code nor the mobile app has been tested.
+
+## A longer look
+
+![The rocket game that appears when the connection drops, then the office character searching, editing a file, running a command and handing in a report](docs/demo.gif)
 
 ## Install
 
