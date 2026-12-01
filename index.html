@@ -1,0 +1,1972 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>office-buddy</title>
+<meta name="description" content="See what Claude Code is doing as a character in a small office. When the connection drops, fly a rocket.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://hunjii03-eng.github.io/office-buddy/">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-mask.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hunjii03-eng.github.io/office-buddy/">
+<meta property="og:title" content="Claude loses its connection? Fly a rocket.">
+<meta property="og:description" content="Try office-buddy in your browser. Nothing to install.">
+<meta property="og:image" content="https://hunjii03-eng.github.io/office-buddy/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root { --ink: #191919; --sub: #6b6b73; --line: #e6e6ea; --soft: #f4f4f6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif; }
+[hidden] { display: none !important; }
+button, select { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--soft); font-weight: 600; cursor: pointer; }
+button:hover { background: #e9e9ed; }
+button.main { background: var(--ink); color: #fff; }
+button.main:hover { background: #000; }
+button:focus-visible, select:focus-visible, a:focus-visible, .stage:focus-visible { outline: 3px solid #8b8b93; outline-offset: 2px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 64px; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
+header strong { font-size: 18px; letter-spacing: -0.3px; }
+select { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+h1 { margin: 12px 0 4px; font-size: clamp(24px, 5.4vw, 36px); line-height: 1.22; letter-spacing: -0.8px; text-wrap: balance; word-break: keep-all; }
+body.playing .lead { display: none; }
+.lead { margin: 0 0 14px; color: var(--sub); word-break: keep-all; }
+.stage { display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: #fff; -webkit-user-select: none; user-select: none; }
+.stage.office { aspect-ratio: 640 / 450; width: 100%; max-height: 54vh; max-height: 54svh; min-height: 220px; }
+.stage.game { border-color: transparent; border-radius: 0; touch-action: manipulation; cursor: pointer; }
+.stage.game.flying { touch-action: none; }
+.stage svg { display: block; width: 100%; height: 100%; }
+.stage.game svg { width: min(100%, 480px, 46vh); width: min(100%, 480px, 46svh); height: auto; border-radius: 20px; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 0; }
+.keys button { flex: 1 1 0; max-width: 190px; touch-action: none; -webkit-user-select: none; user-select: none; }
+.hint { margin: 10px 0 0; color: var(--sub); font-size: 14px; text-align: center; word-break: keep-all; }
+section { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line); }
+h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.4px; }
+.code { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--soft); }
+.code code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 14px/1.5 Consolas, Menlo, monospace; }
+.code button { flex: none; background: #fff; }
+.note { color: var(--sub); font-size: 14px; word-break: keep-all; }
+a { color: inherit; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <strong>office-buddy</strong>
+    <select id="lang" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option></select>
+  </header>
+  <main>
+    <h1 data-text="title"></h1>
+    <p class="lead" data-text="lead"></p>
+    <div id="stage" class="stage office" tabindex="-1"></div>
+    <div id="office">
+      <div class="row"><button id="unplug" class="main" data-text="unplug"></button></div>
+      <div class="row" id="tasks"></div>
+      <p class="hint" data-text="officeHint"></p>
+    </div>
+    <div id="game" hidden>
+      <div class="row keys">
+        <button id="left" data-text="left"></button>
+        <button id="launch" class="main" data-text="launch"></button>
+        <button id="right" data-text="right"></button>
+      </div>
+      <div class="row"><button id="reconnect" data-text="reconnect"></button></div>
+      <p class="hint" data-text="gameHint"></p>
+    </div>
+    <p id="spoken" class="hint" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+    <section id="app">
+      <h2 data-text="appTitle"></h2>
+      <p data-text="appLead"></p>
+      <p><button id="install" class="main" data-text="install" hidden></button></p>
+      <p class="note" data-text="appNote"></p>
+    </section>
+    <section>
+      <h2 data-text="installTitle"></h2>
+      <p data-text="installLead"></p>
+      <div class="code"><code id="command">/plugin install office-buddy --marketplace hunjii03-eng/office-buddy</code><button id="copy" data-text="copy"></button></div>
+      <p class="note" data-text="installNote"></p>
+      <p><a href="https://github.com/hunjii03-eng/office-buddy" data-text="github"></a></p>
+      <p class="note" data-text="about"></p>
+    </section>
+  </main>
+</div>
+<script>
+{
+const i18n = (() => {
+// 화면 문구 번역. 코드에는 한국어 원문을 그대로 쓰고, 그릴 때 이 표에서 사용자 언어로 바꾼다.
+// 표에 없는 문장(사용자가 쓴 요청, AI의 설명, 파일 이름)은 번역하지 않고 그대로 둔다.
+const LOCALES = ['ko', 'en', 'ja', 'zh', 'es', 'fr', 'de']         
+                                             
+
+const FALLBACK         = 'en'
+
+// [ko, en, ja, zh, es, fr, de]
+const ROWS                                                                                 = [
+  // 사무실
+  ['잠시만 더 기다려주세요', 'Just a moment longer', 'もう少しお待ちください', '请再稍等一下', 'Espera un poco más', 'Encore un instant', 'Bitte noch kurz warten'],
+  ['잠깐 쉬고 있어요', 'Taking a short break', '少し休憩しています', '正在稍作休息', 'Tomando un descanso', 'Petite pause en cours', 'Mache kurz Pause'],
+  ['자료를 찾고 있어요', 'Looking things up', '資料を探しています', '正在查找资料', 'Buscando información', 'Recherche en cours', 'Suche nach Infos'],
+  ['글을 가져오고 있어요', 'Fetching a page', 'ページを取得しています', '正在获取网页', 'Obteniendo una página', 'Récupération de la page', 'Lade eine Seite'],
+  ['파일을 읽고 있어요', 'Reading a file', 'ファイルを読んでいます', '正在读取文件', 'Leyendo un archivo', "Lecture d'un fichier", 'Lese eine Datei'],
+  ['문서를 뒤져보고 있어요', 'Searching the files', 'ファイルを検索しています', '正在搜索文件', 'Buscando en los archivos', 'Recherche dans les fichiers', 'Durchsuche die Dateien'],
+  ['매뉴얼을 보고 있어요', 'Checking the manual', 'マニュアルを確認しています', '正在查看手册', 'Consultando el manual', 'Consultation du manuel', 'Schaue ins Handbuch'],
+  ['파일을 고치고 있어요', 'Editing a file', 'ファイルを編集しています', '正在编辑文件', 'Editando un archivo', "Modification d'un fichier", 'Bearbeite eine Datei'],
+  ['명령을 실행하고 있어요', 'Running a command', 'コマンドを実行しています', '正在运行命令', 'Ejecutando un comando', "Exécution d'une commande", 'Führe einen Befehl aus'],
+  ['동료에게 일을 맡기고 있어요', 'Handing work to a teammate', '同僚に仕事を任せています', '正在把工作交给同事', 'Delegando en un compañero', 'Délégation à un collègue', 'Gebe Arbeit an Kollegen ab'],
+  ['답을 기다리고 있어요', 'Waiting for your answer', '回答を待っています', '正在等待您的回答', 'Esperando tu respuesta', 'En attente de votre réponse', 'Warte auf deine Antwort'],
+  ['웹페이지를 살펴보고 있어요', 'Looking through a web page', 'ウェブページを見ています', '正在浏览网页', 'Revisando una página web', "Lecture d'une page web", 'Sehe mir eine Webseite an'],
+  ['{0} 도구를 쓰고 있어요', 'Using the {0} tool', '{0} ツールを使っています', '正在使用 {0} 工具', 'Usando la herramienta {0}', "Utilisation de l'outil {0}", 'Nutze das Werkzeug {0}'],
+  ['네!', 'OK!', 'はい!', '好的!', '¡Sí!', 'Oui !', 'Ja!'],
+  ['다음 할 일을 정리하고 있어요', 'Working out the next step', '次の作業を整理しています', '正在整理下一步', 'Pensando el siguiente paso', 'Préparation de la suite', 'Plane den nächsten Schritt'],
+  ['답변을 쓰고 있어요', 'Writing the answer', '回答を書いています', '正在撰写回答', 'Escribiendo la respuesta', 'Rédaction de la réponse', 'Schreibe die Antwort'],
+  ['보고서를 가져왔어요', 'Your report is ready', 'レポートをお持ちしました', '报告已送到', 'Tu informe está listo', 'Votre rapport est prêt', 'Dein Bericht ist fertig'],
+  ['요청을 살펴보고 있어요', 'Reading your request', 'ご依頼を確認しています', '正在查看您的请求', 'Leyendo tu solicitud', 'Lecture de votre demande', 'Lese deine Anfrage'],
+  ['자료를 들고 돌아오고 있어요', 'Coming back with the material', '資料を持って戻っています', '正在带着资料返回', 'Volviendo con el material', 'Retour avec les documents', 'Komme mit den Infos zurück'],
+  ['가져온 자료: {0}', 'Brought back: {0}', '持ち帰った資料: {0}', '带回的资料:{0}', 'Material traído: {0}', 'Documents rapportés : {0}', 'Mitgebracht: {0}'],
+  ['{0} 내용을 바탕으로 생각하고 있어요', 'Thinking based on {0}', '{0} をもとに考えています', '正在根据 {0} 思考', 'Pensando a partir de {0}', 'Réflexion à partir de {0}', 'Denke auf Basis von {0} nach'],
+  ['{0}초 걸렸어요. 보고서를 열어 보세요', 'Took {0}s. Open your report', '{0}秒かかりました。レポートを開いてください', '用时 {0} 秒。请打开报告', 'Tardó {0} s. Abre tu informe', 'Terminé en {0} s. Ouvrez le rapport', '{0} s gedauert. Öffne den Bericht'],
+  ['하던 일을 멈췄어요', 'Stopped what I was doing', '作業を止めました', '已停止当前工作', 'He dejado lo que hacía', 'Travail interrompu', 'Arbeit angehalten'],
+  ['계획을 정리하고 있어요', 'Organizing the plan', '計画を整理しています', '正在整理计划', 'Organizando el plan', 'Organisation du plan', 'Ordne den Plan'],
+  ['실행 결과를 확인하고 있어요', 'Checking the output', '実行結果を確認しています', '正在检查运行结果', 'Revisando el resultado', 'Vérification du résultat', 'Prüfe das Ergebnis'],
+  ['실행 중인 작업을 멈추고 있어요', 'Stopping a running task', '実行中の作業を止めています', '正在停止运行中的任务', 'Deteniendo una tarea', "Arrêt d'une tâche en cours", 'Stoppe eine laufende Aufgabe'],
+  ['허용되지 않은 작업이에요', "That action isn't allowed", '許可されていない操作です', '该操作不被允许', 'Esa acción no está permitida', "Cette action n'est pas autorisée", 'Diese Aktion ist nicht erlaubt'],
+  ['확인이 필요해요', 'Needs your approval', '確認が必要です', '需要您确认', 'Necesita tu confirmación', 'Votre accord est nécessaire', 'Deine Bestätigung nötig'],
+  ['지금까지 한 일을 정리하고 있어요', 'Summing up the work so far', 'これまでの作業を整理しています', '正在整理目前的工作', 'Resumiendo el trabajo hecho', 'Récapitulatif du travail', 'Fasse die Arbeit zusammen'],
+  ['작업을 멈췄어요', 'Stopped working', '作業を停止しました', '工作已停止', 'Trabajo detenido', 'Travail arrêté', 'Arbeit gestoppt'],
+  ['퇴근했어요', 'Gone home for the day', '退勤しました', '已下班', 'Se fue a casa', 'Parti pour la journée', 'Feierabend'],
+  ['캐릭터 A: {0}', 'Character A: {0}', 'キャラクターA: {0}', '角色 A:{0}', 'Personaje A: {0}', 'Personnage A : {0}', 'Figur A: {0}'],
+  ['사무실', 'Office', 'オフィス', '办公室', 'Oficina', 'Bureau', 'Büro'],
+  ['사무실 패널을 열었습니다.', 'Opened the office pane.', 'オフィスパネルを開きました。', '已打开办公室面板。', 'Panel de oficina abierto.', 'Panneau du bureau ouvert.', 'Büro-Bereich geöffnet.'],
+  ['사무실 캐릭터 패널을 엽니다', 'Opens the office character pane', 'オフィスのキャラクターパネルを開きます', '打开办公室角色面板', 'Abre el panel del personaje', 'Ouvre le panneau du personnage', 'Öffnet den Büro-Bereich'],
+  ['광고 판단을 시험할 요금제를 바꿉니다', 'Switches the plan used to test ads', '広告判定を試すプランを切り替えます', '切换用于测试广告的方案', 'Cambia el plan para probar anuncios', 'Change le forfait de test des annonces', 'Wechselt den Tarif für Werbetests'],
+  ['문제 상황 화면을 미리 봅니다', 'Previews the problem screens', '問題発生時の画面をプレビューします', '预览问题画面', 'Muestra las pantallas de problemas', "Aperçu des écrans d'erreur", 'Zeigt die Problem-Ansichten'],
+  ['유료 고객으로 시험합니다. 광고 없이 열려요.', 'Testing as a paid customer. Opens without ads.', '有料プランで試します。広告なしで開きます。', '以付费用户测试。无广告直接打开。', 'Prueba como cliente de pago. Se abre sin anuncios.', 'Test en client payant. Ouverture sans annonce.', 'Test als zahlender Kunde. Öffnet ohne Werbung.'],
+  ['무료 고객으로 시험합니다. 광고를 본 뒤 열려요.', 'Testing as a free customer. Opens after an ad.', '無料プランで試します。広告の後に開きます。', '以免费用户测试。看完广告后打开。', 'Prueba como cliente gratuito. Se abre tras un anuncio.', 'Test en client gratuit. Ouverture après une annonce.', 'Test als Gratis-Kunde. Öffnet nach der Werbung.'],
+  ['{0} 화면으로 바꿨습니다.', 'Switched to the {0} screen.', '{0} 画面に切り替えました。', '已切换到 {0} 画面。', 'Cambiado a la pantalla {0}.', 'Écran {0} affiché.', 'Zur Ansicht {0} gewechselt.'],
+  ['보고서 열기', 'Open report', 'レポートを開く', '打开报告', 'Abrir informe', 'Ouvrir le rapport', 'Bericht öffnen'],
+  ['유료 고객은 바로 열려요', 'Opens right away for paid customers', '有料プランはすぐ開きます', '付费用户可直接打开', 'Se abre al momento para clientes de pago', "S'ouvre tout de suite pour les clients payants", 'Öffnet sofort für zahlende Kunden'],
+  ['무료 고객은 광고를 본 뒤 열려요', 'Opens after an ad for free customers', '無料プランは広告の後に開きます', '免费用户看完广告后打开', 'Se abre tras un anuncio para clientes gratuitos', "S'ouvre après une annonce pour les clients gratuits", 'Öffnet nach Werbung für Gratis-Kunden'],
+  ['광고 자리 (시험용)', 'Ad space (test)', '広告枠(テスト用)', '广告位(测试用)', 'Espacio publicitario (prueba)', 'Espace publicitaire (test)', 'Werbefläche (Test)'],
+  ['{0}초 뒤에 보고서가 열려요', 'Report opens in {0}s', '{0}秒後にレポートが開きます', '报告将在 {0} 秒后打开', 'El informe se abre en {0} s', 'Le rapport s’ouvre dans {0} s', 'Bericht öffnet in {0} s'],
+  ['취소', 'Cancel', 'キャンセル', '取消', 'Cancelar', 'Annuler', 'Abbrechen'],
+  ['닫기', 'Close', '閉じる', '关闭', 'Cerrar', 'Fermer', 'Schließen'],
+  ['오늘 볼 수 있는 광고를 모두 봤어요. 유료로 바꾸거나 내일 다시 열어 주세요.', "You've seen all of today's ads. Upgrade or open it again tomorrow.", '今日の広告はすべて視聴しました。有料プランにするか、明日また開いてください。', '今日广告已全部看完。请升级或明天再打开。', 'Ya viste todos los anuncios de hoy. Cambia de plan o ábrelo mañana.', "Vous avez vu toutes les annonces du jour. Passez à l'offre payante ou revenez demain.", 'Du hast alle heutigen Werbungen gesehen. Upgrade oder öffne es morgen.'],
+  ['어떻게 할까요?', 'What should I do?', 'どうしますか?', '要怎么做?', '¿Qué hago?', 'Que faire ?', 'Was soll ich tun?'],
+  ['답변은 보고서로 제출돼요. 사무실 패널에서 열 수 있어요 (/office)', 'The answer is filed as a report. Open it in the office pane (/office)', '回答はレポートとして提出されます。オフィスパネルで開けます (/office)', '回答将以报告形式提交,可在办公室面板打开 (/office)', 'La respuesta se entrega como informe. Ábrela en el panel de oficina (/office)', 'La réponse est remise sous forme de rapport. Ouvrez-la dans le panneau du bureau (/office)', 'Die Antwort kommt als Bericht. Öffne sie im Büro-Bereich (/office)'],
+  // AI에게 다시 보내는 요청: 사용자 언어로 답하도록 함께 번역한다
+  ['끊긴 곳부터 이어서 써 줘', 'Continue from where you were cut off', '途切れたところから続けて書いてください', '请从中断的地方继续写', 'Continúa desde donde te cortaste', "Continue là où tu t'es arrêté", 'Schreib dort weiter, wo du unterbrochen wurdest'],
+  ['방금 요청을 다른 방법으로 다시 해 줘: {0}', 'Try that request again another way: {0}', '先ほどの依頼を別の方法でやり直してください: {0}', '请换一种方法重新处理刚才的请求:{0}', 'Vuelve a intentar esa solicitud de otra forma: {0}', 'Réessaie cette demande autrement : {0}', 'Versuche die Anfrage anders: {0}'],
+  // 문제 안내
+  ['다시 시도하기', 'Try again', 'もう一度試す', '重试', 'Reintentar', 'Réessayer', 'Erneut versuchen'],
+  ['다른 방법으로 해보기', 'Try another way', '別の方法で試す', '换种方法', 'Probar de otra forma', 'Essayer autrement', 'Anders versuchen'],
+  ['그만두기', 'Stop here', 'やめる', '放弃', 'Dejarlo', 'Abandonner', 'Aufhören'],
+  ['인터넷이 끊겼어요', 'The internet is down', 'インターネットが切れました', '网络已断开', 'No hay conexión a internet', 'Internet est coupé', 'Das Internet ist weg'],
+  ['우주선을 타고 신호를 찾으러 가요', 'Take the rocket to look for a signal', 'ロケットで電波を探しに行きましょう', '乘火箭去寻找信号', 'Sube al cohete a buscar señal', 'Prenez la fusée pour chercher du signal', 'Flieg mit der Rakete zum Signal'],
+  ['토큰이 떨어져서 퇴근했어요', 'Out of tokens, gone home', 'トークンが切れたので退勤しました', '令牌用完,已下班', 'Sin tokens, se fue a casa', 'Plus de jetons, A est parti', 'Keine Tokens mehr, Feierabend'],
+  ['전화하면 다시 부를 수 있어요', 'You can call to bring A back', '電話すれば呼び戻せます', '打电话可以叫回来', 'Puedes llamar para que vuelva', 'Un appel suffit pour le rappeler', 'Ein Anruf holt A zurück'],
+  ['A에게 전화하기', 'Call A', 'Aに電話する', '给 A 打电话', 'Llamar a A', 'Appeler A', 'A anrufen'],
+  ['여보세요, A예요', 'Hello, this is A', 'もしもし、Aです', '喂,我是 A', 'Hola, soy A', 'Allô, ici A', 'Hallo, hier ist A'],
+  ['토큰을 충전하면 바로 출근할게요', "Top up tokens and I'll be right in", 'トークンを補充すればすぐ出勤します', '充值令牌后我马上上班', 'Recarga tokens y vuelvo enseguida', 'Rechargez les jetons et je reviens', 'Lade Tokens auf, dann komme ich'],
+  ['토큰 충전하기', 'Top up tokens', 'トークンを補充する', '充值令牌', 'Recargar tokens', 'Recharger les jetons', 'Tokens aufladen'],
+  ['충전했어요, 다시 와 주세요', 'Topped up, please come back', '補充しました、戻ってください', '已充值,请回来', 'Ya recargué, vuelve', "C'est rechargé, revenez", 'Aufgeladen, komm zurück'],
+  ['한도가 풀릴 때까지 기다리기', 'Wait for the limit to reset', '上限が解除されるまで待つ', '等待限额重置', 'Esperar a que se renueve el límite', 'Attendre la fin de la limite', 'Warten, bis das Limit endet'],
+  ['서버가 잠시 바빠요', 'The server is busy', 'サーバーが混み合っています', '服务器有点忙', 'El servidor está ocupado', 'Le serveur est occupé', 'Der Server ist ausgelastet'],
+  ['잠시 뒤에 다시 하면 대개 풀려요', 'Trying again shortly usually works', '少し待って再試行すると解決します', '稍后重试通常可以解决', 'Suele resolverse al reintentar en un rato', "Réessayer un peu plus tard suffit d'ordinaire", 'Später erneut versuchen hilft meist'],
+  ['로그인을 확인해야 해요', 'Please check your login', 'ログインの確認が必要です', '需要检查登录状态', 'Revisa tu inicio de sesión', 'Vérifiez votre connexion', 'Bitte Anmeldung prüfen'],
+  ['계정을 다시 연결한 뒤 시도해 주세요', 'Reconnect your account and try again', 'アカウントを再接続してお試しください', '请重新连接账户后再试', 'Vuelve a conectar tu cuenta e inténtalo', 'Reconnectez votre compte et réessayez', 'Verbinde dein Konto neu und versuche es'],
+  ['답변이 너무 길어서 끊겼어요', 'The answer was too long and got cut off', '回答が長すぎて途切れました', '回答过长被截断了', 'La respuesta era muy larga y se cortó', 'Réponse trop longue, elle a été coupée', 'Antwort zu lang und abgeschnitten'],
+  ['이어서 쓰거나 짧게 나눠서 할 수 있어요', 'I can continue or split it into shorter parts', '続きを書くか、短く分けられます', '可以继续写或拆成短段', 'Puedo seguir o dividirla en partes', 'Je peux continuer ou la découper', 'Ich kann weiterschreiben oder aufteilen'],
+  ['이어서 쓰기', 'Keep writing', '続きを書く', '继续写', 'Seguir escribiendo', 'Continuer', 'Weiterschreiben'],
+  ['요청을 처리하지 못했어요', "Couldn't process the request", '依頼を処理できませんでした', '无法处理该请求', 'No se pudo procesar la solicitud', 'Impossible de traiter la demande', 'Anfrage nicht verarbeitet'],
+  ['대화가 너무 길거나 첨부가 맞지 않을 수 있어요', 'The chat may be too long or an attachment may not fit', '会話が長すぎるか、添付が合わない可能性があります', '对话可能过长或附件不合适', 'La conversación puede ser larga o el adjunto no válido', 'Conversation trop longue ou pièce jointe inadaptée', 'Chat zu lang oder Anhang ungeeignet'],
+  ['이 모델을 쓸 수 없어요', "This model isn't available", 'このモデルは使えません', '无法使用此模型', 'Este modelo no está disponible', "Ce modèle n'est pas disponible", 'Dieses Modell ist nicht verfügbar'],
+  ['다른 모델로 바꾼 뒤 시도해 주세요', 'Switch to another model and try again', '別のモデルに変えてお試しください', '请换一个模型再试', 'Cambia de modelo e inténtalo', 'Changez de modèle et réessayez', 'Wechsle das Modell und versuche es'],
+  ['문제가 생겨서 멈췄어요', 'Stopped because of a problem', '問題が発生して止まりました', '出现问题,已停止', 'Se detuvo por un problema', 'Arrêt à cause d’un problème', 'Wegen eines Problems gestoppt'],
+  ['원인을 확인하지 못했어요', "Couldn't find the cause", '原因を特定できませんでした', '未能确定原因', 'No se encontró la causa', 'Cause non identifiée', 'Ursache nicht gefunden'],
+  ['이 요청은 진행하지 못했어요', "Couldn't go ahead with this request", 'この依頼は進められませんでした', '无法继续此请求', 'No se pudo seguir con esta solicitud', 'Impossible de poursuivre cette demande', 'Anfrage konnte nicht fortgesetzt werden'],
+  ['요청을 조금 바꾸면 도와드릴 수 있을지도 몰라요', 'Changing the request a little might help', '依頼を少し変えるとお手伝いできるかもしれません', '稍微修改请求也许就能帮上忙', 'Cambiar un poco la solicitud podría ayudar', 'Modifier un peu la demande pourrait aider', 'Eine kleine Änderung könnte helfen'],
+  // 게임
+  ['대기권', 'Atmosphere', '大気圏', '大气层', 'Atmósfera', 'Atmosphère', 'Atmosphäre'],
+  ['성층권', 'Stratosphere', '成層圏', '平流层', 'Estratosfera', 'Stratosphère', 'Stratosphäre'],
+  ['우주', 'Space', '宇宙', '太空', 'Espacio', 'Espace', 'Weltraum'],
+  ['행성 지대', 'Planet belt', '惑星帯', '行星带', 'Zona de planetas', 'Zone des planètes', 'Planetenzone'],
+  ['태양 권역', 'Solar zone', '太陽圏', '太阳区域', 'Zona solar', 'Zone solaire', 'Sonnenzone'],
+  ['대기권을 지나고 있어요', 'Passing the atmosphere', '大気圏を通過しています', '正在穿越大气层', 'Cruzando la atmósfera', "Traversée de l'atmosphère", 'Durchquere die Atmosphäre'],
+  ['성층권을 오르고 있어요', 'Climbing the stratosphere', '成層圏を上昇しています', '正在穿越平流层', 'Subiendo la estratosfera', 'Montée dans la stratosphère', 'Steige durch die Stratosphäre'],
+  ['우주를 날고 있어요', 'Flying through space', '宇宙を飛んでいます', '正在太空飞行', 'Volando por el espacio', "Vol dans l'espace", 'Fliege durchs All'],
+  ['행성 사이를 지나고 있어요', 'Weaving between planets', '惑星の間を進んでいます', '正在穿过行星之间', 'Pasando entre planetas', 'Passage entre les planètes', 'Fliege zwischen Planeten'],
+  ['태양에 다가가고 있어요', 'Nearing the sun', '太陽に近づいています', '正在接近太阳', 'Acercándose al sol', 'Approche du soleil', 'Nähere mich der Sonne'],
+  ['고도 {0} · 최고 {1}', 'Altitude {0} · Best {1}', '高度 {0} · 最高 {1}', '高度 {0} · 最高 {1}', 'Altitud {0} · Récord {1}', 'Altitude {0} · Record {1}', 'Höhe {0} · Rekord {1}'],
+  ['출발 준비가 끝났어요', 'Ready for liftoff', '発射準備ができました', '准备就绪', 'Listo para despegar', 'Prêt au décollage', 'Bereit zum Start'],
+  ['스페이스나 클릭으로 발사해요', 'Press space or click to launch', 'スペースかクリックで発射', '按空格或点击发射', 'Pulsa espacio o haz clic', 'Espace ou clic pour décoller', 'Leertaste oder Klick zum Start'],
+  ['부딪혔어요', 'You crashed', 'ぶつかりました', '撞上了', 'Te estrellaste', 'Collision !', 'Zusammenstoß'],
+  ['스페이스나 클릭으로 다시 출발해요', 'Press space or click to retry', 'スペースかクリックで再出発', '按空格或点击重新出发', 'Espacio o clic para reintentar', 'Espace ou clic pour repartir', 'Leertaste oder Klick für Neustart'],
+  ['태양에 도착했어요!', 'You reached the sun!', '太陽に到着しました!', '到达太阳了!', '¡Llegaste al sol!', 'Soleil atteint !', 'Sonne erreicht!'],
+  ['연결이 돌아오면 사무실로 돌아가요', "Back to the office once you're online", '接続が戻るとオフィスに帰ります', '网络恢复后返回办公室', 'Volverás a la oficina con conexión', 'Retour au bureau une fois en ligne', 'Zurück ins Büro, sobald du online bist'],
+  ['우주선 게임: 고도 {0}', 'Rocket game: altitude {0}', 'ロケットゲーム: 高度 {0}', '火箭游戏:高度 {0}', 'Juego del cohete: altitud {0}', 'Jeu de la fusée : altitude {0}', 'Raketenspiel: Höhe {0}'],
+  ['← 왼쪽', '← Left', '← 左', '← 左', '← Izquierda', '← Gauche', '← Links'],
+  ['오른쪽 →', 'Right →', '右 →', '右 →', 'Derecha →', 'Droite →', 'Rechts →'],
+  ['발사', 'Launch', '発射', '发射', 'Despegar', 'Décoller', 'Start'],
+  ['여기를 클릭하면 키보드로 조종해요', 'Click here to steer with the keyboard', 'ここをクリックするとキーボードで操縦できます', '点击此处可用键盘操控', 'Haz clic aquí para usar el teclado', 'Cliquez ici pour piloter au clavier', 'Hier klicken für Tastatursteuerung'],
+  ['키보드 조종 중이에요. ← →로 피하고 스페이스로 발사해요', 'Keyboard on. ← → to dodge, space to launch', 'キーボード操作中。← → で避け、スペースで発射', '键盘操控中。← → 躲避,空格发射', 'Teclado activo. ← → esquiva, espacio despega', 'Clavier actif. ← → pour éviter, espace pour décoller', 'Tastatur aktiv. ← → ausweichen, Leertaste startet'],
+  // 안내 페이지
+  ['지금은 인터넷이 연결되어 있어요', "You're online right now", '現在インターネットに接続しています', '目前网络已连接', 'Ahora tienes conexión', 'Vous êtes en ligne', 'Du bist gerade online'],
+  ['버튼을 누르거나 와이파이를 끄면 우주선 게임으로 넘어가요.', 'Press the button or turn off Wi-Fi to switch to the rocket game.', 'ボタンを押すかWi-Fiを切るとロケットゲームに切り替わります。', '按下按钮或关闭 Wi-Fi 即可进入火箭游戏。', 'Pulsa el botón o apaga el Wi-Fi para pasar al juego.', 'Appuyez sur le bouton ou coupez le Wi-Fi pour lancer le jeu.', 'Drücke den Knopf oder schalte WLAN aus, um zum Spiel zu wechseln.'],
+  ['인터넷 끊김 시연하기', 'Simulate going offline', 'オフラインを試す', '模拟断网', 'Simular sin conexión', 'Simuler une coupure', 'Offline simulieren'],
+  ['연결 돌아옴 시연하기', 'Simulate coming back online', 'オンライン復帰を試す', '模拟恢复联网', 'Simular reconexión', 'Simuler le retour en ligne', 'Wieder online simulieren'],
+  ['← → 또는 화면 왼쪽·오른쪽을 눌러 피하며 태양까지 올라가요', 'Dodge with ← → or by pressing the left or right side, up to the sun', '← → か画面の左右を押して避けながら太陽まで昇りましょう', '用 ← → 或点按屏幕左右躲避,一路飞向太阳', 'Esquiva con ← → o pulsando los lados y sube hasta el sol', 'Évitez avec ← → ou les côtés de l’écran, et montez jusqu’au soleil', 'Weiche mit ← → oder den Seiten aus und fliege zur Sonne'],
+  ['웹', 'Web', 'ウェブ', '网页', 'Web', 'Web', 'Web'],
+  ['`/office-plan free` 또는 `/office-plan paid`로 입력해 주세요.', 'Enter `/office-plan free` or `/office-plan paid`.', '`/office-plan free` または `/office-plan paid` と入力してください。', '请输入 `/office-plan free` 或 `/office-plan paid`。', 'Escribe `/office-plan free` o `/office-plan paid`.', 'Saisissez `/office-plan free` ou `/office-plan paid`.', 'Gib `/office-plan free` oder `/office-plan paid` ein.'],
+  ['`/office-demo offline`, `home`, `error`, `clear` 중 하나로 입력해 주세요.', 'Enter one of `/office-demo offline`, `home`, `error` or `clear`.', '`/office-demo offline`、`home`、`error`、`clear` のいずれかを入力してください。', '请输入 `/office-demo offline`、`home`、`error` 或 `clear`。', 'Escribe `/office-demo offline`, `home`, `error` o `clear`.', 'Saisissez `/office-demo offline`, `home`, `error` ou `clear`.', 'Gib `/office-demo offline`, `home`, `error` oder `clear` ein.'],
+  ['언어', 'Language', '言語', '语言', 'Idioma', 'Langue', 'Sprache'],
+  ['자동', 'Auto', '自動', '自动', 'Automático', 'Auto', 'Automatisch'],
+  ['서버와 연결이 끊겼어요. 다시 연결하는 중이에요.', 'Lost the server. Reconnecting.', 'サーバーとの接続が切れました。再接続しています。', '与服务器的连接已断开,正在重新连接。', 'Se perdió el servidor. Reconectando.', 'Serveur perdu. Reconnexion en cours.', 'Serververbindung verloren. Verbinde neu.'],
+  ['서버를 켤 때 나온 주소로 열어 주세요.', 'Open the address shown when the server started.', 'サーバー起動時に表示されたアドレスで開いてください。', '请使用服务器启动时显示的地址打开。', 'Abre la dirección que apareció al iniciar el servidor.', "Ouvrez l'adresse affichée au démarrage du serveur.", 'Öffne die beim Serverstart angezeigte Adresse.'],
+  ['사무실: {0}', 'Office: {0}', 'オフィス: {0}', '办公室:{0}', 'Oficina: {0}', 'Bureau : {0}', 'Büro: {0}'],
+  ['포트 {0}을(를) 이미 쓰고 있어요. 이미 켜져 있는지 확인해 주세요.', 'Port {0} is already in use. Check whether the server is already running.', 'ポート {0} は使用中です。すでに起動していないか確認してください。', '端口 {0} 已被占用,请检查服务器是否已在运行。', 'El puerto {0} ya está en uso. Comprueba si el servidor ya está activo.', 'Le port {0} est déjà utilisé. Vérifiez si le serveur tourne déjà.', 'Port {0} ist belegt. Prüfe, ob der Server schon läuft.'],
+  ['훅을 설치했어요: {0}', 'Installed the hook: {0}', 'フックをインストールしました: {0}', '钩子已安装:{0}', 'Hook instalado: {0}', 'Hook installé : {0}', 'Hook installiert: {0}'],
+  ['훅을 지웠어요: {0}', 'Removed the hook: {0}', 'フックを削除しました: {0}', '钩子已删除:{0}', 'Hook eliminado: {0}', 'Hook supprimé : {0}', 'Hook entfernt: {0}'],
+  ['폴더 경로에 공백이나 특수문자가 있어서 셸을 거쳐 실행해요. 도구마다 지연이 커질 수 있으니 공백 없는 폴더로 옮기는 것을 권장해요.', 'The folder path has spaces or special characters, so hooks run through a shell and may slow each tool. Moving to a path without spaces is recommended.', 'フォルダーのパスに空白や特殊文字があるためシェル経由で実行します。遅くなる場合があるので、空白のないフォルダーへの移動をおすすめします。', '文件夹路径含空格或特殊字符,将通过 shell 运行,可能拖慢每个工具。建议移到无空格的路径。', 'La ruta tiene espacios o caracteres especiales, así que se usa un shell y puede ir más lento. Conviene mover la carpeta a una ruta sin espacios.', "Le chemin contient des espaces ou caractères spéciaux : les hooks passent par un shell et peuvent ralentir. Déplacez le dossier vers un chemin sans espace.", 'Der Pfad enthält Leer- oder Sonderzeichen, daher läuft der Hook über eine Shell und kann bremsen. Verschiebe den Ordner am besten auf einen Pfad ohne Leerzeichen.'],
+]
+
+const EXACT = new Map(ROWS.filter(([ko]) => !ko.includes('{0}')).map(row => [row[0], row]))
+
+const escapeRegExp = (text        ) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+const PATTERNS = ROWS.filter(([ko]) => ko.includes('{0}')).map(row => ({
+  row,
+  match: new RegExp(`^${escapeRegExp(row[0]).replace(/\\\{(\d)\\\}/g, '(.+?)')}$`),
+}))
+
+const translate = (locale        , text        )         => {
+  if (locale === 'ko') return text
+  const column = LOCALES.indexOf(locale)
+  const exact = EXACT.get(text)
+  if (exact) return exact[column] 
+  for (const { row, match } of PATTERNS) {
+    const found = match.exec(text)
+    if (found) return row[column] .replace(/\{(\d)\}/g, (_, index) => found[Number(index) + 1] )
+  }
+
+  return text
+}
+
+// 기록 줄은 "표시 문구 · 대상" 모양이라 문구만 번역하고 파일 이름은 그대로 둔다
+const translateLogLine = (locale        , line        )         => {
+  const [, mark, words, target = ''] = /^(\S+) (.*?)( · .*)?$/.exec(line) ?? [null, '', line]
+
+  return `${mark} ${translate(locale, words)}${target}`.trim()
+}
+
+// 'ko-KR', 'zh-Hans-CN', 'en_US.UTF-8' 같은 값에서 앞쪽 언어를 고른다. 없는 언어면 다음 후보로 넘어간다
+const pickLocale = (candidates                                        )         => {
+  for (const candidate of candidates) {
+    const code = candidate?.trim().toLowerCase().split(/[-_.@]/)[0]
+    const found = LOCALES.find(locale => locale === code)
+    if (found) return found
+  }
+
+  return FALLBACK
+}
+
+const systemLocale = ()         => pickLocale([Intl.DateTimeFormat().resolvedOptions().locale])
+
+const LANGUAGE_NAMES                         = {
+  korean: 'ko', 한국어: 'ko', 한글: 'ko',
+  english: 'en', 영어: 'en',
+  japanese: 'ja', 日本語: 'ja', 일본어: 'ja',
+  chinese: 'zh', 中文: 'zh', 简体中文: 'zh', 繁體中文: 'zh', 중국어: 'zh',
+  spanish: 'es', español: 'es', espanol: 'es', 스페인어: 'es',
+  french: 'fr', français: 'fr', francais: 'fr', 프랑스어: 'fr',
+  german: 'de', deutsch: 'de', 독일어: 'de',
+}
+
+// Claude Code의 language 설정은 "japanese"처럼 자유롭게 적는 값이다. 코드도 이름도 알아듣고, 모르면 undefined다
+const localeFromSetting = (value         )                     => {
+  if (typeof value !== 'string') return undefined
+  const text = value.trim().toLowerCase()
+  const code = text.split(/[-_.@]/)[0]
+
+  return LANGUAGE_NAMES[text] ?? LOCALES.find(locale => locale === code)
+}
+
+// 한글은 한 칸, 영문과 숫자는 반 칸 정도로 세어서 글자 폭을 어림한다
+const widthOf = (ch        ) => (ch.charCodeAt(0) > 255 ? 1 : 0.55)
+
+const textWidth = (text        ) => [...text].reduce((sum, ch) => sum + widthOf(ch), 0)
+
+const translationRows = ROWS
+
+return { LOCALES, translate, translateLogLine, pickLocale, systemLocale, localeFromSetting, widthOf, textWidth, translationRows }
+})()
+const problems = (() => {
+                                                         
+
+const RETRY         = { id: 'retry', label: '다시 시도하기' }
+const DIFFERENT         = { id: 'different', label: '다른 방법으로 해보기' }
+const DISMISS         = { id: 'dismiss', label: '그만두기' }
+
+const NO_SITUATION            = { kind: 'none', title: '', detail: '', choices: [] }
+
+const OFFLINE            = {
+  kind: 'offline',
+  title: '인터넷이 끊겼어요',
+  detail: '우주선을 타고 신호를 찾으러 가요',
+  choices: [],
+}
+
+const WENT_HOME            = {
+  kind: 'home',
+  title: '토큰이 떨어져서 퇴근했어요',
+  detail: '전화하면 다시 부를 수 있어요',
+  choices: [{ id: 'call', label: 'A에게 전화하기' }],
+}
+
+const ON_THE_PHONE            = {
+  kind: 'phone',
+  title: '여보세요, A예요',
+  detail: '토큰을 충전하면 바로 출근할게요',
+  choices: [
+    { id: 'topup', label: '토큰 충전하기' },
+    { id: 'retry', label: '충전했어요, 다시 와 주세요' },
+    { id: 'hangup', label: '한도가 풀릴 때까지 기다리기' },
+  ],
+}
+
+const problem = (title        , detail        , choices          )            => ({ kind: 'problem', title, detail, choices })
+
+const situationForError = (error        , details = '')            => {
+  switch (error) {
+    case 'rate_limit':
+    case 'billing_error':
+      return WENT_HOME
+    case 'overloaded':
+    case 'server_error':
+      return problem('서버가 잠시 바빠요', details || '잠시 뒤에 다시 하면 대개 풀려요', [RETRY, DISMISS])
+    case 'authentication_failed':
+    case 'oauth_org_not_allowed':
+    case 'cloud_credential_error':
+      return problem('로그인을 확인해야 해요', details || '계정을 다시 연결한 뒤 시도해 주세요', [RETRY, DISMISS])
+    case 'max_output_tokens':
+      return problem('답변이 너무 길어서 끊겼어요', details || '이어서 쓰거나 짧게 나눠서 할 수 있어요', [
+        { id: 'continue', label: '이어서 쓰기' },
+        DIFFERENT,
+        DISMISS,
+      ])
+    case 'invalid_request':
+      return problem('요청을 처리하지 못했어요', details || '대화가 너무 길거나 첨부가 맞지 않을 수 있어요', [DIFFERENT, DISMISS])
+    case 'model_not_found':
+      return problem('이 모델을 쓸 수 없어요', details || '다른 모델로 바꾼 뒤 시도해 주세요', [RETRY, DISMISS])
+    default:
+      return problem('문제가 생겨서 멈췄어요', details || '원인을 확인하지 못했어요', [RETRY, DIFFERENT, DISMISS])
+  }
+}
+
+const situationForRefusal = (explanation               )            =>
+  problem('이 요청은 진행하지 못했어요', explanation ?? '요청을 조금 바꾸면 도와드릴 수 있을지도 몰라요', [DIFFERENT, DISMISS])
+
+const outfitFor = (model        )         => {
+  const name = model.toLowerCase()
+  if (name.includes('opus')) return 'suit'
+  if (name.includes('sonnet')) return 'casual'
+
+  return 'plain'
+}
+
+const letterOf = (index        ) => String.fromCharCode(65 + index)
+
+return { NO_SITUATION, OFFLINE, WENT_HOME, ON_THE_PHONE, situationForError, situationForRefusal, outfitFor, letterOf }
+})()
+const scene = (() => {
+                                                                      
+const { textWidth, translate, widthOf } = i18n
+                                    
+
+// 바닥 격자 좌표: x는 오른쪽 아래, y는 왼쪽 아래, z는 위로 간다
+                                      
+
+const SPOTS                                                             = {
+  desk: { at: [4.9, 6.4], via: [], face: 1 },
+  library: { at: [1.9, 4], via: [[3.4, 6.4]], face: -1 },
+  archive: { at: [3.2, 1.9], via: [[3.4, 6.4]], face: 1 },
+  server: { at: [7.5, 2], via: [[7, 6.4]], face: 1 },
+  workshop: { at: [3.3, 8.2], via: [], face: -1 },
+  meeting: { at: [6.6, 8.3], via: [], face: 1 },
+  front: { at: [5.2, 8.6], via: [], face: 0 },
+  door: { at: [9.1, 3.7], via: [[7, 6.4]], face: 1 },
+}
+
+const SECONDS_PER_CELL = 0.22
+const U = 28
+const INK = '#191919'
+const SUB = '#8b8b93'
+const FACE_TOP = '#ffffff'
+const FACE_LEFT = '#f0f0f3'
+const FACE_RIGHT = '#e1e1e6'
+const INITIAL        = {
+  station: 'desk',
+  from: 'desk',
+  mode: 'idle',
+  headline: '잠깐 쉬고 있어요',
+  tag: '',
+  isCarrying: false,
+  gathered: 0,
+  say: '',
+  outfit: 'plain',
+  isTakingLong: false,
+}
+
+const LONG_WAIT_LINE = '잠시만 더 기다려주세요'
+const NOT_WORKING                  = ['idle', 'ask', 'report', 'error', 'home', 'phone']
+
+// 사용자의 답을 기다리거나 일이 끝난 뒤에는 기다려 달라고 하지 않는다
+const showsLongWait = (scene       ) => scene.isTakingLong && !NOT_WORKING.includes(scene.mode)
+
+const activityFor = (tool        , input                         )           => {
+  const text = (key        ) => (typeof input[key] === 'string' ? (input[key]          ) : '')
+  const fileName = (path        ) => path.split(/[\\/]/).filter(Boolean).pop() ?? ''
+
+  switch (tool) {
+    case 'WebSearch':
+      return { station: 'library', mode: 'search', headline: '자료를 찾고 있어요', tag: text('query') }
+    case 'WebFetch': {
+      const host = /^[a-z]+:\/\/([^/]+)/i.exec(text('url'))?.[1] ?? '웹'
+      return { station: 'library', mode: 'search', headline: '글을 가져오고 있어요', tag: host }
+    }
+    case 'Read':
+      return { station: 'archive', mode: 'read', headline: '파일을 읽고 있어요', tag: fileName(text('file_path')) }
+    case 'Grep':
+    case 'Glob':
+      return { station: 'archive', mode: 'read', headline: '문서를 뒤져보고 있어요', tag: text('pattern') }
+    case 'Skill':
+    case 'ToolSearch':
+      return { station: 'archive', mode: 'read', headline: '매뉴얼을 보고 있어요', tag: text('skill') || text('query') }
+    case 'Edit':
+    case 'Write':
+    case 'NotebookEdit':
+      return {
+        station: 'workshop',
+        mode: 'edit',
+        headline: '파일을 고치고 있어요',
+        tag: fileName(text('file_path') || text('notebook_path')),
+      }
+    case 'Bash':
+    case 'PowerShell':
+      return {
+        station: 'server',
+        mode: 'run',
+        headline: '명령을 실행하고 있어요',
+        tag: text('description') || text('command').split(/\s+/)[0] || '',
+      }
+    case 'Agent':
+      return { station: 'meeting', mode: 'delegate', headline: '동료에게 일을 맡기고 있어요', tag: text('description') }
+    case 'AskUserQuestion':
+      return { station: 'desk', mode: 'ask', headline: '답을 기다리고 있어요', tag: '' }
+  }
+
+  if (tool.includes('Browser') || tool.includes('chrome')) {
+    return { station: 'library', mode: 'search', headline: '웹페이지를 살펴보고 있어요', tag: tool.split('__').pop() ?? '' }
+  }
+
+  return { station: 'archive', mode: 'read', headline: `${tool.split('__').pop()} 도구를 쓰고 있어요`, tag: '' }
+}
+
+const isGathering = (mode      ) => mode === 'search' || mode === 'read'
+
+const advance = (scene       , next          , patch                 = {})        => {
+  const isSame = scene.station === next.station && scene.mode === next.mode && scene.tag === next.tag
+  if (isSame) return { ...scene, headline: next.headline, ...patch }
+
+  // next가 INITIAL이어도 복장은 벗겨지지 않는다
+  return { ...scene, ...next, outfit: scene.outfit, from: scene.station, isCarrying: false, say: '', ...patch }
+}
+
+const logLine = (activity          ) =>
+  `${activity.headline}${activity.tag ? ` · ${activity.tag}` : ''}`
+
+// 말풍선 폭에 맞게 줄을 나눈다
+const wrapText = (text        , perLine        , maxLines        ) => {
+  const lines           = []
+  let current = ''
+  let used = 0
+  for (const ch of text) {
+    if (used + widthOf(ch) > perLine) {
+      lines.push(current)
+      current = ''
+      used = 0
+    }
+    current += ch
+    used += widthOf(ch)
+  }
+  if (current !== '') lines.push(current)
+  if (lines.length <= maxLines) return lines
+  const kept = lines.slice(0, maxLines)
+  kept[maxLines - 1] = `${kept[maxLines - 1] .slice(0, -1)}…`
+
+  return kept
+}
+
+// 터미널 색상 코드, 제어문자, 반쯤 잘린 이모지는 XML에 들어가면 그림 전체를 깨뜨린다
+const UNDRAWABLE = /\u001b\[[0-9;?]*[ -/]*[@-~]|[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]|[\ud800-\udfff]/gu
+
+const escapeXml = (text        ) =>
+  text.replace(UNDRAWABLE, '').replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`)
+
+// 글자 수가 아니라 폭으로 자른다: 영문은 한글보다 좁아서 더 많이 들어간다
+const clip = (text        , max        ) => {
+  if (textWidth(text) <= max) return text
+  let kept = ''
+  for (const ch of text) {
+    if (textWidth(kept + ch) > max - 1) break
+    kept += ch
+  }
+
+  return `${kept}…`
+}
+
+const iso = (x        , y        , z = 0)        => [320 + (x - y) * U, 140 + ((x + y) * U) / 2 - z * U]
+
+const points = (list         ) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+
+// 면과 같은 색의 둥근 선을 둘러서 모서리를 부드럽게 만든다
+const face = (list         , fill        , round = 2) =>
+  `<polygon points="${points(list)}" fill="${fill}" stroke="${fill}" stroke-width="${round}" stroke-linejoin="round"/>`
+
+const line = (a       , b       , color        , width        , extra = '', body = '') =>
+  `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" ${extra}>${body}</line>`
+
+const box = (x0        , y0        , x1        , y1        , z0        , z1        ) =>
+  face([iso(x0, y1, z0), iso(x1, y1, z0), iso(x1, y1, z1), iso(x0, y1, z1)], FACE_LEFT) +
+  face([iso(x1, y0, z0), iso(x1, y1, z0), iso(x1, y1, z1), iso(x1, y0, z1)], FACE_RIGHT) +
+  face([iso(x0, y0, z1), iso(x1, y0, z1), iso(x1, y1, z1), iso(x0, y1, z1)], FACE_TOP)
+
+const castShadow = (x0        , y0        , x1        , y1        , reach = 0.5) =>
+  `<polygon points="${points([iso(x0 + reach, y0, 0), iso(x1 + reach, y0, 0), iso(x1 + reach, y1 + reach, 0), iso(x0, y1 + reach, 0), iso(x0, y1, 0)])}" fill="#000" opacity="0.07" filter="url(#soft)"/>`
+
+const after = (seconds        , body        ) =>
+  `<g opacity="0"><set attributeName="opacity" to="1" begin="${seconds}s" fill="freeze"/>${body}</g>`
+
+const pulse = (dur        , begin = '0s') =>
+  `<animate attributeName="opacity" values="0.15;1;0.15" dur="${dur}" begin="${begin}" repeatCount="indefinite"/>`
+
+const plate = () => {
+  const corners          = [iso(0, 0), iso(10, 0), iso(10, 10), iso(0, 10)]
+  const lowered = corners.map(([x, y]) => [x, y + 9]         )
+  const shadow = corners.map(([x, y]) => [x, y + 22]         )
+
+  return `<polygon points="${points(shadow)}" fill="#000" opacity="0.08" filter="url(#wide)"/>
+  ${face(lowered, '#e6e6ea', 22)}
+  ${face(corners, '#f7f7f9', 22)}`
+}
+
+const library = () => {
+  const tones = ['#d9d9de', '#bdbdc4', '#ececf0', '#9b9ba3', '#d9d9de', '#c8c8ce']
+  let books = ''
+  for (let row = 0; row < 3; row += 1) {
+    const base = 0.14 + row * 0.9
+    // 빈칸을 남겨서 빽빽해 보이지 않게 한다
+    for (let i = 0; i < 12; i += 1) {
+      if ((i * 3 + row * 5) % 7 === 0) continue
+      const y = 2.2 + i * 0.3
+      const top = base + 0.5 + ((i * 5 + row * 3) % 4) * 0.05
+      books += face([iso(0.7, y, base), iso(0.7, y + 0.2, base), iso(0.7, y + 0.2, top), iso(0.7, y, top)], tones[(i + row * 2) % tones.length] , 1)
+    }
+  }
+
+  return castShadow(0, 2, 0.7, 6) + box(0, 2, 0.7, 6, 0, 2.8) + books
+}
+
+const archive = () => {
+  let handles = ''
+  for (const z of [0.35, 1, 1.65]) handles += line(iso(3, 0.8, z), iso(3.4, 0.8, z), '#b4b4bb', 2)
+
+  return castShadow(2.2, 0, 4.2, 0.8) + box(2.2, 0, 4.2, 0.8, 0, 2) + handles
+}
+
+const server = () => {
+  let slots = ''
+  for (const z of [0.5, 1.2, 1.9]) slots += line(iso(6.7, 0.9, z), iso(8.3, 0.9, z), '#d0d0d6', 3)
+
+  return castShadow(6.4, 0, 8.6, 0.9) + box(6.4, 0, 8.6, 0.9, 0, 2.6) + slots
+}
+
+const workbench = () =>
+  castShadow(1, 7.4, 2.4, 8.8, 0.3) + box(1.15, 8.45, 1.3, 8.6, 0, 0.82) + box(2.1, 8.45, 2.25, 8.6, 0, 0.82) + box(1, 7.4, 2.4, 8.8, 0.82, 0.94)
+
+const door = () =>
+  box(9.75, 3, 10, 4.4, 0, 2.7) + `<circle cx="${iso(9.75, 3.3, 1.2)[0]}" cy="${iso(9.75, 3.3, 1.2)[1]}" r="1.6" fill="#8e8e96"/>`
+
+const meetingTable = () => {
+  const [x, y] = iso(8, 7.2, 0.94)
+
+  return `<ellipse cx="${x + 6}" cy="${y + 34}" rx="34" ry="15" fill="#000" opacity="0.07" filter="url(#soft)"/>
+  <rect x="${x - 4}" y="${y}" width="8" height="27" rx="3" fill="${FACE_RIGHT}"/>
+  <ellipse cx="${x}" cy="${y + 3}" rx="38" ry="19" fill="${FACE_RIGHT}"/>
+  <ellipse cx="${x}" cy="${y}" rx="38" ry="19" fill="${FACE_TOP}"/>`
+}
+
+const desk = (scene       ) => {
+  const stack = Array.from({ length: Math.min(scene.gathered, 5) }, (_, i) =>
+    box(5.42, 4.4, 5.74, 4.86, 1 + i * 0.1, 1.08 + i * 0.1),
+  ).join('')
+
+  return (
+    castShadow(4.2, 4.2, 5.8, 5.8, 0.3) +
+    box(4.3, 5.55, 4.45, 5.7, 0, 0.9) + box(5.55, 5.55, 5.7, 5.7, 0, 0.9) + box(5.55, 4.3, 5.7, 4.45, 0, 0.9) +
+    box(4.2, 4.2, 5.8, 5.8, 0.9, 1) +
+    stack +
+    box(4.5, 5, 5.3, 5.5, 1, 1.04) +
+    face([iso(4.5, 5, 1.04), iso(5.3, 5, 1.04), iso(5.3, 5, 1.68), iso(4.5, 5, 1.68)], '#2c2c30', 2.5)
+  )
+}
+
+const LOOKS                                                                                             = {
+  suit: {
+    legs: '#2c2c30',
+    shoes: '#111',
+    body: 'lead',
+    // 흰 셔츠, 넥타이, 옷깃
+    extra: `<polygon points="-5,-33 5,-33 0,-20" fill="#fff"/><polygon points="-1.6,-31 1.6,-31 2,-23 0,-20 -2,-23" fill="#191919"/>
+      <path d="M-5.5 -33L0 -19.5L5.5 -33" fill="none" stroke="#55555c" stroke-width="1.2"/>`,
+    // 한쪽으로 넘긴 머리
+    head: `<path d="M-11 -43a11 11 0 0 1 22 -1q-1.5 -4 -4.5 -5.5q-8 1 -17.5 6.5z" fill="#191919"/>`,
+  },
+  casual: {
+    legs: '#8e8e96',
+    shoes: '#fff',
+    body: 'mate',
+    // 후드 모자, 끈, 앞주머니
+    extra: `<path d="M-8 -33q8 7 16 0" fill="none" stroke="#a9a9b1" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M-2.5 -29v5M2.5 -29v5" stroke="#8e8e96" stroke-width="0.9" stroke-linecap="round"/>
+      <path d="M-6 -14l1.5 -5h9l1.5 5z" fill="none" stroke="#a9a9b1" stroke-width="1"/>`,
+    // 뒤로 쓴 모자
+    head: `<path d="M-11 -46a11 11 0 0 1 22 0q-11 -4 -22 0z" fill="#3c3c42"/><rect x="-16" y="-48" width="8" height="3" rx="1.5" fill="#3c3c42"/>`,
+  },
+  plain: {
+    legs: '#b4b4bb',
+    shoes: '#8e8e96',
+    body: 'mate',
+    extra: '',
+    head: `<path d="M-11 -46a11 11 0 0 1 22 0q-11 -6 -22 0z" fill="#55555c"/>`,
+  },
+}
+
+const figure = (x        , y        , outfit        , look        , legA        , legB        , moves        , held = '', hasCase = false) => {
+  const style = LOOKS[outfit]
+  const briefcase = hasCase ? `<rect x="11" y="-17" width="12" height="9" rx="1.5" fill="#191919"/><path d="M14.5 -17v-2h5v2" fill="none" stroke="#191919" stroke-width="1.2"/>` : ''
+
+  return `
+  <g transform="translate(${x} ${y})">
+    <ellipse cx="1" cy="2" rx="12" ry="5.5" fill="#000" opacity="0.14" filter="url(#tiny)"/>
+    <g>
+      ${moves}
+      ${line([-4, -12], [-4, -2], style.legs, 4.4, '', legA)}
+      ${line([4, -12], [4, -2], style.legs, 4.4, '', legB)}
+      <ellipse cx="-4.5" cy="0" rx="3.6" ry="2" fill="${style.shoes}" stroke="#8e8e96" stroke-width="0.5"/>
+      <ellipse cx="4.5" cy="0" rx="3.6" ry="2" fill="${style.shoes}" stroke="#8e8e96" stroke-width="0.5"/>
+      <rect x="-10.5" y="-33" width="21" height="24" rx="9" fill="url(#${style.body})"/>
+      ${style.extra}
+      ${briefcase}
+      ${held}
+      <circle cx="0" cy="-43" r="11" fill="url(#head)"/>
+      ${style.head}
+      <g fill="${INK}"><circle cx="${look * 2 - 3.4}" cy="-43" r="1.4"/><circle cx="${look * 2 + 3.4}" cy="-43" r="1.4"/>
+        <animate attributeName="opacity" values="1;1;0;1" keyTimes="0;0.93;0.96;1" dur="3.6s" repeatCount="indefinite"/></g>
+    </g>
+  </g>`
+}
+
+const routeBetween = (from         , to         )          => {
+  const start = SPOTS[from]
+  const end = SPOTS[to]
+  // 같은 통로를 쓰는 곳끼리는 바로 가고, 나머지는 책상을 돌아서 간다
+  if (start.via.length > 0 && start.via[0] [0] === end.via[0]?.[0]) return [start.at, end.at]
+
+  return [start.at, ...start.via, SPOTS.desk.at, ...[...end.via].reverse(), end.at].filter(
+    (point, i, all) => i === 0 || point !== all[i - 1],
+  )
+}
+
+const walkOf = (scene       ) => {
+  if (scene.from === scene.station) return { seconds: 0, values: '', keyTimes: '' }
+  const route = routeBetween(scene.from, scene.station)
+  const lengths = route.slice(1).map((point, i) => Math.hypot(point[0] - route[i] [0], point[1] - route[i] [1]))
+  const total = lengths.reduce((sum, length) => sum + length, 0)
+  let walked = 0
+  const keyTimes = [0, ...lengths.map(length => (walked += length) / total)]
+  keyTimes[keyTimes.length - 1] = 1
+
+  return {
+    seconds: Number((total * SECONDS_PER_CELL).toFixed(2)),
+    values: route.map(([x, y]) => iso(x, y).map(n => n.toFixed(1)).join(' ')).join(';'),
+    keyTimes: keyTimes.map(t => t.toFixed(3)).join(';'),
+  }
+}
+
+const character = (scene       ) => {
+  const walk = walkOf(scene)
+  const [x, y] = iso(...SPOTS[scene.station].at)
+  const swing = (angle        , pivot        ) =>
+    walk.seconds > 0
+      ? `<animateTransform attributeName="transform" type="rotate" values="${angle} ${pivot} -12;${-angle} ${pivot} -12;${angle} ${pivot} -12" dur="0.36s" repeatDur="${walk.seconds}s"/>`
+      : ''
+  const moves = scene.mode === 'report'
+    ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="0.45s" begin="${walk.seconds}s" repeatCount="2" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.3 0 0.3 1;0.5 0 0.7 1"/>`
+    : scene.mode === 'write' || scene.mode === 'edit'
+      ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 -1;0 0" dur="0.28s" begin="${walk.seconds}s" repeatCount="indefinite"/>`
+      : `<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.2;0 0" dur="2s" repeatCount="indefinite"/>`
+  const held = scene.isCarrying ? `<rect x="-6" y="-27" width="15" height="11" rx="2" fill="#fff"/>` : ''
+  const hasCase = scene.outfit === 'suit' && !scene.isCarrying && scene.station !== 'desk' && scene.mode !== 'report'
+  const drawn = figure(0, 0, scene.outfit, SPOTS[scene.station].face, swing(20, -4), swing(-20, 4), moves, held, hasCase)
+  // 퇴근하면 문까지 걸어가서 사라진다
+  const leaves = scene.mode === 'home' ? `<set attributeName="opacity" to="0" begin="${walk.seconds}s" fill="freeze"/>` : ''
+
+  if (walk.seconds === 0) return `<g transform="translate(${x} ${y})">${leaves}${drawn}</g>`
+
+  return `<g transform="translate(${walk.values.split(';')[0]})">
+    <animateTransform attributeName="transform" type="translate" values="${walk.values}" keyTimes="${walk.keyTimes}" dur="${walk.seconds}s" fill="freeze"/>
+    ${leaves}${drawn}
+  </g>`
+}
+
+const card = (x        , y        , w        , h        ) => `
+  <rect x="${x}" y="${y + 3}" width="${w}" height="${h}" rx="${h / 2}" fill="#000" opacity="0.13" filter="url(#tiny)"/>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="#fff"/>`
+
+const speech = (x        , y        , w        , words        , begin        ) =>
+  `<g>${card(x, y, w, 20)}<text x="${x + w / 2}" y="${y + 14}" text-anchor="middle" font-size="10" font-weight="600" fill="${INK}">${words}</text>${pulse('2s', begin)}</g>`
+
+const badge = (x        , y        , glyph        , begin        ) => `
+  <g transform="translate(${x} ${y})"><g>
+    <animateTransform attributeName="transform" type="scale" values="0;1.15;1" keyTimes="0;0.7;1" dur="0.35s" begin="${begin}s" fill="freeze"/>
+    <circle r="13" fill="${INK}"/>
+    <text y="5.5" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${glyph}</text>
+  </g></g>`
+
+const overlays                                                                                = {
+  idle: () => {
+    const [x, y] = iso(4.45, 4.5, 1)
+
+    return `<rect x="${x - 4}" y="${y - 9}" width="9" height="9" rx="2.5" fill="#d0d0d6"/>
+    <path d="M${x} ${y - 12}q-3-4 0-8t0-8" stroke="#c8c8ce" stroke-width="1.5" stroke-linecap="round" fill="none"><animate attributeName="opacity" values="0.1;1;0.1" dur="2.6s" repeatCount="indefinite"/></path>`
+  },
+  think: () => '',
+  search: (x, y) => {
+    const [bx, by] = iso(0.7, 4, 1.6)
+
+    return `<rect x="${bx - 6}" y="${by - 8}" width="12" height="16" rx="2" fill="${INK}">
+      <animateTransform attributeName="transform" type="translate" values="0 0;${x - 10 - bx} ${y - 22 - by};${x - 10 - bx} ${y - 22 - by}" keyTimes="0;0.7;1" calcMode="spline" keySplines="0.4 0 0.2 1;0 0 1 1" dur="1.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.85;1" dur="1.6s" repeatCount="indefinite"/>
+    </rect>`
+  },
+  read: (x, y) => `
+    <rect x="${x + 15}" y="${y - 37}" width="24" height="19" rx="3" fill="#000" opacity="0.13" filter="url(#tiny)"/>
+    <rect x="${x + 15}" y="${y - 40}" width="24" height="19" rx="3" fill="#fff"/>
+    <path d="M${x + 19} ${y - 35}h16M${x + 19} ${y - 30}h16M${x + 19} ${y - 25}h10" stroke="#c8c8ce" stroke-width="1.5" stroke-linecap="round"/>
+    <g fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"><circle cx="${x + 23}" cy="${y - 32}" r="5"/><path d="M${x + 27} ${y - 28}l5 5"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0;9 3;0 6;0 0" dur="2s" repeatCount="indefinite"/></g>`,
+  edit: () =>
+    line(iso(1.3, 8.1, 0.94), iso(2.1, 8.1, 0.94), INK, 2, 'stroke-dasharray="30" stroke-dashoffset="30"', '<animate attributeName="stroke-dashoffset" values="30;0;0" keyTimes="0;0.7;1" dur="1.4s" repeatCount="indefinite"/>'),
+  run: () => [0.5, 1.2, 1.9].flatMap((z, row) => [0, 1, 2].map(col => {
+    const [x, y] = iso(6.8 + col * 0.3, 0.9, z)
+
+    return `<circle cx="${x}" cy="${y}" r="1.8" fill="${INK}">${pulse(`${0.5 + ((row + col) % 3) * 0.25}s`)}</circle>`
+  })).join(''),
+  delegate: (_x, _y, _begin, locale) => {
+    const [bx, by] = iso(8.9, 5.9)
+
+    return speech(bx - 16, by - 80, 32, escapeXml(translate(locale, '네!')), '1s')
+  },
+  ask: (x, y, begin) => badge(x - 28, y - 30, '?', begin),
+  write: () => [0, 1, 2, 3].map(i => {
+    const z = 1.54 - i * 0.12
+    const end = 5.2 - (i % 2) * 0.2
+
+    return line(iso(4.6, 5, z), iso(end, 5, z), '#fff', 1.2, 'stroke-dasharray="20" stroke-dashoffset="20"', `<animate attributeName="stroke-dashoffset" values="20;0;0" keyTimes="0;0.5;1" dur="2.4s" begin="${i * 0.4}s" repeatCount="indefinite"/>`)
+  }).join(''),
+  // A가 보고서를 두 손으로 내민다
+  report: (x, y) => `
+    <g>
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="1.8s" repeatCount="indefinite"/>
+      <rect x="${x + 12}" y="${y - 37}" width="30" height="38" rx="3" fill="#000" opacity="0.16" filter="url(#tiny)"/>
+      <rect x="${x + 12}" y="${y - 40}" width="30" height="38" rx="3" fill="#fff"/>
+      <rect x="${x + 17}" y="${y - 35}" width="14" height="3" rx="1.5" fill="${INK}"/>
+      <path d="M${x + 17} ${y - 26}h20M${x + 17} ${y - 20}h20M${x + 17} ${y - 14}h12" stroke="#c8c8ce" stroke-width="1.5" stroke-linecap="round"/>
+    </g>`,
+  error: (x, y, begin) => badge(x - 28, y - 30, '!', begin),
+  home: () => '',
+  phone: (x, y) => `
+    <rect x="${x + 11}" y="${y - 52}" width="6" height="14" rx="2" fill="${INK}"/>
+    ${[0, 1].map(i => `<path d="M${x + 21 + i * 5} ${y - 52}q4 7 0 14" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round">${pulse('1s', `${i * 0.2}s`)}</path>`).join('')}`,
+}
+
+const bubble = (scene       , x        , y        , isCompact         , locale        ) => {
+  const scale = isCompact ? 0.62 : 1
+  const waiting = showsLongWait(scene) ? [translate(locale, LONG_WAIT_LINE)] : []
+  const room = (isCompact ? 1 : 3) - waiting.length
+  const detail = [...waiting, ...(room > 0 ? wrapText(translate(locale, scene.say || scene.tag), 22, room) : [])]
+  const w = 290 * scale
+  const lineHeight = 17 * scale
+  const h = (20 + 18 + detail.length * 17) * scale
+  const [minX, maxX, minY] = [10, 630, 12]
+  // 노트북과 동료를 가리지 않도록 말풍선을 A의 왼쪽으로 민다
+  const leansLeft = scene.station === 'desk' || scene.station === 'meeting' || scene.station === 'front'
+  const left = isCompact ? 215 :Math.min(Math.max(leansLeft ? x - w + 30 : x - w / 2, minX), maxX - w)
+  const top = isCompact ? 288 : Math.max(y - 62 - h, minY)
+  const textX = left + 14 * scale
+  const tailX = Math.min(Math.max(x, left + 14), left + w - 14)
+  const bottom = isCompact ? top : top + h
+  const texts = detail
+    .map((text, i) => `<text x="${textX}" y="${top + (39 + i * 17) * scale}" font-size="${12 * scale}" fill="${i < waiting.length ? INK : SUB}">${escapeXml(text)}</text>`)
+    .join('')
+
+  return `
+    <rect x="${left}" y="${top + 3}" width="${w}" height="${h}" rx="${14 * scale}" fill="#000" opacity="0.13" filter="url(#tiny)"/>
+    <rect x="${left}" y="${top}" width="${w}" height="${h}" rx="${14 * scale}" fill="#fff"/>
+    <polygon points="${tailX - 7 * scale},${bottom - 1} ${tailX + 7 * scale},${bottom - 1} ${tailX},${bottom + 8 * scale}" fill="#fff"/>
+    <text x="${textX}" y="${top + 21 * scale}" font-size="${13 * scale}" font-weight="700" letter-spacing="-0.2" fill="${INK}">${escapeXml(clip(translate(locale, scene.headline), 22))}</text>
+    ${texts}`
+}
+
+// 움직임 줄이기를 켠 사람에게 보여 줄 그림: 움직임을 모두 빼고 끝난 모습으로 둔다
+const stillOf = (body        ) =>
+  body
+    .replace(/<g opacity="0"><set [^>]*\/>/g, '<g>')
+    .replace(/<(?:animateTransform|animate|set)\b[^>]*\/>/g, '')
+    .replace(/stroke-dashoffset="[^"]*"/g, 'stroke-dashoffset="0"')
+
+// 스타일을 쓸 수 없는 곳에서는 display="none"이 남아 움직이는 그림만 보인다
+const MOTION_STYLE = '<style>@media (prefers-reduced-motion: reduce){.office-moving{display:none}.office-still{display:inline}}</style>'
+
+const layers = (scene       , locale        , isStill         ) => {
+  const { seconds } = walkOf(scene)
+  const [x, y] = iso(...SPOTS[scene.station].at)
+  const isCompact = scene.mode === 'write'
+  const world = isCompact
+    ? ''
+    : `${plate()}${library()}${archive()}${server()}${door()}${workbench()}${scene.mode === 'delegate' ? after(seconds, figure(...iso(8.9, 5.9), 'plain', -1, '', '', '')) : ''}${meetingTable()}`
+  const body = `${world}
+  ${desk(scene)}
+  ${isStill && scene.mode === 'home' ? '' : character(scene)}
+  ${after(seconds, overlays[scene.mode](x, y, seconds, locale))}
+  ${after(seconds, bubble(scene, x, y, isCompact, locale))}`
+
+  return isStill ? stillOf(body) : body
+}
+
+const renderScene = (scene       , locale         = 'ko') => {
+  // 답변을 쓰는 동안에는 노트북 앞만 조그맣게 보여준다
+  const isCompact = scene.mode === 'write'
+  const view = isCompact ? '205 195 200 125' : '0 0 640 450'
+  const [width, height] = isCompact ? [320, 200] : [640, 450]
+  const defs = `<defs>
+    <linearGradient id="lead" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#3c3c42"/><stop offset="1" stop-color="#1b1b1e"/></linearGradient>
+    <linearGradient id="mate" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f4f4f6"/><stop offset="1" stop-color="#cfcfd5"/></linearGradient>
+    <radialGradient id="head" cx="0.38" cy="0.3" r="0.85"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c4c4cc"/></radialGradient>
+    <filter id="tiny" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="wide" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+  </defs>`
+
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" xml:lang="${locale}" width="${width}" height="${height}" viewBox="${view}" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+  ${defs}
+  <rect width="640" height="450" fill="#fff"/>
+  ${MOTION_STYLE}
+  <g class="office-moving">${layers(scene, locale, false)}</g>
+  <g class="office-still" display="none">${layers({ ...scene, from: scene.station }, locale, true)}</g>
+</svg>`
+
+  return { source, width, height }
+}
+
+return { INITIAL, LONG_WAIT_LINE, showsLongWait, activityFor, isGathering, advance, logLine, wrapText, renderScene }
+})()
+const game = (() => {
+// 발사대에서 태양까지 위로 오르는 게임의 규칙. 그림은 game-scene.ts가 그린다.
+                                                    
+
+const WIDTH = 96
+const HEIGHT = 120
+const GOAL = 600
+const TICKS_PER_SECOND = 60
+const ZONE_STARTS = { stratosphere: 120, space: 200, planets: 330, sun: 470 }         
+
+const SHIP_TOP = 88
+const TICKS_PER_POINT = 6
+const START_SPEED = 0.9
+const MAX_SPEED = 4.2
+const SPEED_CURVE = 1.35
+const SHIP_TOP_SPEED = 1.35
+const SHIP_SPEED_PER_SPEED = 0.55
+const UFO_SWAY = 0.95
+const UFO_SWAY_RATE = 0.075
+const SHIP_ACCEL = 0.2
+const SHIP_DRAG = 0.78
+const STEER_TICKS = 12
+const RESTART_AFTER_TICKS = 24
+const LAST_SPAWN_SCORE = 570
+const SKY_CLEAR_POINTS = 20
+const MAX_SUN_SKY = 0.68
+
+const bitmap = (rows          ) => {
+  const width = Math.max(...rows.map(row => row.length))
+
+  return { width, height: rows.length, rows: rows.map(row => row.padEnd(width, '.')) }
+}
+
+                                       
+
+const mirrored = (sprite        )         => ({ ...sprite, rows: sprite.rows.map(row => [...row].reverse().join('')) })
+
+// 그려서 만드는 원: 띠, 분화구처럼 비울 칸은 keep이 정한다
+const disc = (radius        , keep                                   ) => {
+  const rows           = []
+  for (let y = -radius; y <= radius; y += 1) {
+    let row = ''
+    for (let x = -radius; x <= radius; x += 1) row += x * x + y * y <= radius * radius + radius * 0.6 && keep(x, y) ? '#' : '.'
+    rows.push(row)
+  }
+
+  return bitmap(rows)
+}
+
+const SHIP = bitmap([
+  '......#......',
+  '.....###.....',
+  '.....###.....',
+  '....#####....',
+  '....#####....',
+  '...##...##...',
+  '...##.#.##...',
+  '...##...##...',
+  '...#######...',
+  '...#######...',
+  '..#########..',
+  '.###.###.###.',
+  '###..###..###',
+  '##...###...##',
+  '#.....#.....#',
+])
+
+// 그림과 별개로 부딪힘을 판단하는 모양: 칠해진 칸끼리 겹치면 부딪힌 것이다
+const SPRITES = {
+  bird: [
+    bitmap([
+      '.........##......',
+      '........###......',
+      '.......####......',
+      '.##....###.......',
+      '#.##..###........',
+      '#################',
+      '...############.#',
+      '.....#####.....##',
+      '.................',
+      '.................',
+    ]),
+    bitmap([
+      '.................',
+      '.................',
+      '.................',
+      '.##..............',
+      '#.##.............',
+      '#################',
+      '...############.#',
+      '.....#####.....##',
+      '.......###.......',
+      '........##.......',
+    ]),
+  ],
+  plane: [
+    bitmap([
+      '..................##.',
+      '.................###.',
+      '.#..#################',
+      '#####.#.#.#.##########',
+      '.#..###############..',
+      '.......#####.........',
+      '.........###.........',
+    ]),
+  ],
+  ufo: [
+    bitmap([
+      '........#####........',
+      '.......#######.......',
+      '......#########......',
+      '.....###########.....',
+      '.###################.',
+      '#####################',
+      '#####################',
+      '.###################.',
+      '...###############...',
+    ]),
+  ],
+  asteroid: [
+    bitmap([
+      '.....######.....',
+      '...##########...',
+      '..###..#######..',
+      '.###....#######.',
+      '####....###..###',
+      '#####..###....##',
+      '##############.#',
+      '.###..#########.',
+      '..##...#######..',
+      '...###.######...',
+      '.....######.....',
+    ]),
+    bitmap([
+      '.....######.....',
+      '...##########...',
+      '..#######..###..',
+      '.#######....###.',
+      '##..##......####',
+      '#....###...#####',
+      '##..###.########',
+      '.##########..##.',
+      '..########....#.',
+      '...########..#..',
+      '.....######.....',
+    ]),
+  ],
+  rock: [
+    bitmap([
+      '..#####..',
+      '.#######.',
+      '###..####',
+      '###..####',
+      '#########',
+      '.###.###.',
+      '..#####..',
+    ]),
+  ],
+  // 가로줄 무늬가 있는 큰 행성
+  planet: [disc(17, (x, y) => (y + 40) % 6 !== 0 || (x + y) % 5 === 0)],
+  // 분화구가 있는 행성
+  moon: [disc(13, (x, y) => {
+    const isHole = (cx        , cy        , r        ) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r
+    return !isHole(-4, -4, 3) && !isHole(5, 2, 3) && !isHole(-2, 7, 2)
+  })],
+  // 비스듬한 고리가 있는 행성: 고리 앞쪽은 행성을 가로지르고 그 바로 위에 틈이 있다
+  ringed: [bitmap(Array.from({ length: 23 }, (_, row) => {
+    const y = row - 11
+    let line = ''
+    for (let x = -20; x <= 20; x += 1) {
+      const tilted = y + x * 0.22
+      const ellipse = (x / 20) ** 2 + (tilted / 4.5) ** 2
+      const isRing = ellipse <= 1 && ellipse >= 0.62
+      const isPlanet = x * x + y * y <= 121 + 6
+      const isFront = tilted > 0
+      const isGap = isPlanet && isFront && ellipse > 0.42 && ellipse < 0.62
+      line += (isRing && (isFront || !isPlanet)) || (isPlanet && !isGap) ? '#' : '.'
+    }
+    return line
+  }))],
+  flare: [
+    bitmap([
+      '.....#.#.....',
+      '..#...#...#..',
+      '...#.###.#...',
+      '....#####....',
+      '#..#######..#',
+      '.###########.',
+      '..#########..',
+      '.###########.',
+      '#..#######..#',
+      '....#####....',
+      '...#.###.#...',
+      '..#...#...#..',
+      '.....#.#.....',
+    ]),
+    bitmap([
+      '......#......',
+      '.#....#....#.',
+      '...#.###.#...',
+      '....#####....',
+      '...#######...',
+      '.###########.',
+      '##.#######.##',
+      '.###########.',
+      '...#######...',
+      '....#####....',
+      '...#.###.#...',
+      '.#....#....#.',
+      '......#......',
+    ]),
+  ],
+}         
+
+                                    
+
+const ZONE_NAMES = ['대기권', '성층권', '우주', '행성 지대', '태양 권역']         
+const ZONE_HEADLINES = ['대기권을 지나고 있어요', '성층권을 오르고 있어요', '우주를 날고 있어요', '행성 사이를 지나고 있어요', '태양에 다가가고 있어요']         
+
+const zoneOf = (score        ) =>
+  score < ZONE_STARTS.stratosphere ? 0 : score < ZONE_STARTS.space ? 1 : score < ZONE_STARTS.planets ? 2 : score < ZONE_STARTS.sun ? 3 : 4
+
+const zoneName = (score        ) => ZONE_NAMES[zoneOf(score)]
+
+const zoneHeadline = (score        ) => ZONE_HEADLINES[zoneOf(score)]
+
+const between = (value        , from        , to        ) => Math.min(1, Math.max(0, (value - from) / (to - from)))
+
+// 하늘 밝기: 1은 대낮, 0은 깜깜한 우주. 대기권을 벗어나며 어두워졌다가 태양 앞에서 다시 밝아진다
+const brightnessOf = (score        ) => {
+  if (score < ZONE_STARTS.sun - 30) return 1 - between(score, 60, ZONE_STARTS.space)
+
+  // 끝까지 회색 하늘로 남겨서 흰 태양이 배경에 묻히지 않게 한다
+  return between(score, ZONE_STARTS.sun - 30, GOAL) * MAX_SUN_SKY
+}
+
+const hexOf = (level        ) => {
+  const part = Math.round(Math.min(255, Math.max(0, level))).toString(16).padStart(2, '0')
+
+  return `#${part}${part}${part}`
+}
+
+// 흑백만 쓴다. 밝기가 반을 넘으면 그림을 어둡게, 아니면 밝게 칠한다
+const paletteOf = (score        ) => {
+  const light = brightnessOf(score)
+  const level = 25 + light * 230
+
+  return { top: hexOf(level - 14), bottom: hexOf(level), isLightSky: light > 0.5 }
+}
+
+const newGame = (seed        , best = 0)       => ({
+  status: 'waiting',
+  ticks: 0,
+  restTicks: 0,
+  score: 0,
+  best,
+  speed: START_SPEED,
+  scroll: 0,
+  x: Math.floor((WIDTH - SHIP.width) / 2),
+  drift: 0,
+  steering: 0,
+  steerTicks: 0,
+  obstacles: [],
+  untilSpawn: 70,
+  seed: seed >>> 0 || 1,
+})
+
+// 재현 가능한 난수: 같은 시드면 같은 판이 나와서 테스트할 수 있다
+const nextRandom = (seed        ) => (seed + 0x6d2b79f5) >>> 0
+const pick = (seed        , count        ) => {
+  // 시드가 비슷해도(시작 시각처럼) 전혀 다른 값이 나오도록 섞는다
+  let mixed = Math.imul(seed ^ (seed >>> 15), seed | 1)
+  mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61)
+
+  return ((mixed ^ (mixed >>> 14)) >>> 0) % count
+}
+
+// 스페이스, 위 화살표, 클릭으로 발사하고 끝난 뒤 다시 시작한다
+const launch = (game      )       => {
+  if (game.status === 'waiting') return { ...game, status: 'flying' }
+  if (game.status === 'flying' || game.restTicks < RESTART_AFTER_TICKS) return game
+
+  return { ...newGame(game.seed, Math.max(game.best, game.score)), status: 'flying' }
+}
+
+// 패널은 키를 뗀 신호를 받지 못해서 한 번 누르면 잠깐 움직이는 것으로 한다
+const steer = (game      , direction        , ticks = STEER_TICKS)       =>
+  game.status === 'flying' ? { ...game, steering: direction, steerTicks: Math.max(game.steerTicks, ticks) } : game
+
+const stopSteering = (game      )       => ({ ...game, steering: 0, steerTicks: 0 })
+
+const framesOf = (kind      )                    => SPRITES[kind]
+
+const spriteOf = (obstacle          , ticks        ) => {
+  const frames = framesOf(obstacle.kind)
+  const frame = frames[Math.floor(ticks / 10) % frames.length] 
+
+  // 새와 비행기는 날아가는 쪽을 본다
+  return obstacle.drift > 0 && (obstacle.kind === 'bird' || obstacle.kind === 'plane') ? mirrored(frame) : frame
+}
+
+// 칠해진 픽셀끼리 겹칠 때만 부딪힌 것으로 본다
+const touches = (game      , obstacle          ) => {
+  const sprite = spriteOf(obstacle, game.ticks)
+  const shipX = Math.round(game.x)
+  const x = Math.round(obstacle.x)
+  const y = Math.round(obstacle.y)
+  for (let row = Math.max(SHIP_TOP, y); row < Math.min(SHIP_TOP + SHIP.height, y + sprite.height); row += 1) {
+    for (let col = Math.max(shipX, x); col < Math.min(shipX + SHIP.width, x + sprite.width); col += 1) {
+      if (SHIP.rows[row - SHIP_TOP] [col - shipX] === '#' && sprite.rows[row - y] [col - x] === '#') return true
+    }
+  }
+
+  return false
+}
+
+const CHOICES                                         = [
+  [['bird', 0.42], ['bird', 0.3]],
+  [['plane', 0.8], ['plane', 0.55]],
+  [['asteroid', 0.22], ['rock', 0.34], ['ufo', 0], ['ufo', 0]],
+  [['planet', 0], ['ringed', 0], ['moon', 0], ['rock', 0.3]],
+  [['flare', 0.3], ['flare', 0.48], ['asteroid', 0.2]],
+]
+const GAP_TICKS                                         = [[36, 26], [34, 24], [28, 22], [30, 22], [24, 18]]
+const GAP_SHRINK = 0.35
+const COMPANION_PERCENT = { start: 10, end: 60 }         
+const COMPANION_MAX_WIDTH = 24
+const COMPANION_MAX_LAG = 16
+const COMPANION_TRIES = 4
+// 장애물이 둘이어도 우주선이 지나갈 틈은 남긴다
+const PASSAGE = 28
+
+const leavesPassage = (one                              , other                              ) => {
+  const [left, right] = one.x <= other.x ? [one, other] : [other, one]
+  const between = right.x - (left.x + left.width)
+  if (between < 0) return false
+
+  return Math.max(left.x, between, WIDTH - (right.x + right.width)) >= PASSAGE
+}
+
+// 고도가 오를수록 장애물이 둘씩 내려오는 일이 많아진다
+const companionOf = (first          , score        , zone        , startSeed        )                                        => {
+  let seed = nextRandom(startSeed)
+  const percent = COMPANION_PERCENT.start + (COMPANION_PERCENT.end - COMPANION_PERCENT.start) * Math.min(1, score / GOAL)
+  const kinds = CHOICES[zone] .map(([kind]) => kind).filter(kind => kind !== 'ufo' && framesOf(kind)[0] .width <= COMPANION_MAX_WIDTH)
+  if (first.kind === 'ufo' || kinds.length === 0 || pick(seed, 100) >= percent) return { seed }
+
+  seed = nextRandom(seed)
+  const kind = kinds[pick(seed, kinds.length)] 
+  const sprite = framesOf(kind)[0] 
+  const taken = { x: first.x, width: framesOf(first.kind)[0] .width }
+  for (let i = 0; i < COMPANION_TRIES; i += 1) {
+    seed = nextRandom(seed)
+    const x = pick(seed, WIDTH - sprite.width + 1)
+    if (!leavesPassage(taken, { x, width: sprite.width })) continue
+    seed = nextRandom(seed)
+
+    // 같은 쪽으로 흘러야 사이의 틈이 줄어들지 않는다
+    return { obstacle: { kind, x, y: first.y - pick(seed, COMPANION_MAX_LAG), drift: first.drift }, seed }
+  }
+
+  return { seed }
+}
+
+const spawn = (game      )                                                  => {
+  const zone = zoneOf(game.score)
+  let seed = nextRandom(game.seed)
+  const [kind, speed] = CHOICES[zone] [pick(seed, CHOICES[zone] .length)] 
+  const sprite = framesOf(kind)[0] 
+  seed = nextRandom(seed)
+  // 큰 행성은 일부가 화면 밖으로 나갈 수 있지만 어디에 있어도 옆으로 지나갈 길이 남는다
+  const isBig = sprite.width > COMPANION_MAX_WIDTH
+  const minX = isBig ? -Math.floor(sprite.width * 0.3) : 0
+  const maxX = isBig ? WIDTH - Math.ceil(sprite.width * 0.7) : WIDTH - sprite.width
+  const x = minX + pick(seed, maxX - minX + 1)
+  seed = nextRandom(seed)
+  const pace = speed * ((60 + pick(seed, 81)) / 100)
+  seed = nextRandom(seed)
+  const drift = pick(seed, 2) === 0 ? -pace : pace
+  const first           = { kind, x, y: -sprite.height, drift }
+  const { obstacle: second, seed: afterCompanion } = companionOf(first, game.score, zone, seed)
+  seed = nextRandom(afterCompanion)
+  const [gap, extra] = GAP_TICKS[zone] 
+  // 고도가 오를수록 다음 장애물이 더 빨리 나온다
+  const gapTicks = (gap + pick(seed, extra)) * (1 - GAP_SHRINK * Math.min(1, game.score / GOAL))
+
+  return {
+    obstacles: second ? [...game.obstacles, first, second] : [...game.obstacles, first],
+    seed,
+    untilSpawn: sprite.height + gapTicks * game.speed,
+  }
+}
+
+// 고도가 오를수록 빨라지고, 위로 갈수록 더 가파르게 빨라진다
+const speedOf = (score        ) => START_SPEED + (MAX_SPEED - START_SPEED) * Math.min(1, score / GOAL) ** SPEED_CURVE
+
+const stepGame = (game      )       => {
+  if (game.status === 'waiting') return { ...game, ticks: game.ticks + 1 }
+  if (game.status !== 'flying') return { ...game, ticks: game.ticks + 1, restTicks: game.restTicks + 1 }
+
+  const ticks = game.ticks + 1
+  const score = game.score + (ticks % TICKS_PER_POINT === 0 ? 1 : 0)
+  const speed = speedOf(score)
+  // 빨라진 만큼 우주선도 더 재빨라져서 피할 수 있게 한다
+  const topSpeed = SHIP_TOP_SPEED + (speed - START_SPEED) * SHIP_SPEED_PER_SPEED
+  const steering = game.steerTicks > 0 ? game.steering : 0
+  const drift = Math.max(-topSpeed, Math.min(topSpeed, game.drift * SHIP_DRAG + steering * SHIP_ACCEL * 2 * (topSpeed / SHIP_TOP_SPEED)))
+  const x = Math.max(0, Math.min(WIDTH - SHIP.width, game.x + drift))
+  const obstacles = game.obstacles
+    .map(one => ({
+      ...one,
+      y: one.y + speed,
+      // UFO는 좌우로 흔들리며 내려온다
+      x: one.x + (one.kind === 'ufo' ? Math.sin(one.y * UFO_SWAY_RATE) * UFO_SWAY : one.drift),
+    }))
+    .filter(one => one.y < HEIGHT && one.x > -60 && one.x < WIDTH + 60)
+
+  let next       = {
+    ...game,
+    ticks,
+    score,
+    speed,
+    scroll: game.scroll + speed,
+    x,
+    drift,
+    steerTicks: Math.max(0, game.steerTicks - 1),
+    steering: game.steerTicks > 1 ? game.steering : 0,
+    obstacles,
+    untilSpawn: game.untilSpawn - speed,
+  }
+  // 우주에 들어갈 때는 하늘의 비행기와 새가 모두 빠져나간 뒤라야 한다
+  const isClearingSky = score >= ZONE_STARTS.space - SKY_CLEAR_POINTS && score < ZONE_STARTS.space
+  if (next.untilSpawn <= 0 && score < LAST_SPAWN_SCORE && !isClearingSky) next = { ...next, ...spawn(next) }
+
+  const finish = (status                )       => ({ ...next, status, best: Math.max(next.best, next.score) })
+  if (next.obstacles.some(one => touches(next, one))) return finish('crashed')
+  if (next.score >= GOAL) return finish('arrived')
+
+  return next
+}
+
+return { WIDTH, HEIGHT, GOAL, TICKS_PER_SECOND, ZONE_STARTS, SHIP_TOP, SHIP, zoneOf, zoneName, zoneHeadline, brightnessOf, paletteOf, newGame, launch, steer, stopSteering, framesOf, speedOf, stepGame }
+})()
+const gameScene = (() => {
+// 사무실 그림과 같은 말투로 게임을 그린다: 윤곽선 없이 면과 부드러운 그림자, 흰 말풍선 카드, 흑백
+const { framesOf, GOAL, HEIGHT, paletteOf, SHIP, SHIP_TOP, WIDTH, ZONE_STARTS, zoneHeadline, zoneOf } = game
+                                                  
+const { textWidth, translate } = i18n
+                                    
+
+const SCALE = 6
+const SCENE_WIDTH = WIDTH * SCALE
+const SCENE_HEIGHT = HEIGHT * SCALE
+
+const INK = '#191919'
+const SUB = '#8b8b93'
+const GROUND_TOP = 103
+
+const num = (value        ) => Number(value.toFixed(1))
+
+const DEFS = `<style>@media (prefers-reduced-motion: reduce){.calm-hidden{display:none}.calm-still{transform:none}}</style><defs>
+  <linearGradient id="lead" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#3c3c42"/><stop offset="1" stop-color="#1b1b1e"/></linearGradient>
+  <linearGradient id="mate" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfcfd5"/></linearGradient>
+  <radialGradient id="head" cx="0.38" cy="0.3" r="0.85"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c4c4cc"/></radialGradient>
+  <radialGradient id="sun"><stop offset="0" stop-color="#ffffff"/><stop offset="0.8" stop-color="#ffffff"/><stop offset="1" stop-color="#ececf0"/></radialGradient>
+  <radialGradient id="glow"><stop offset="0.45" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="flare"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#f0f0f3"/><stop offset="1" stop-color="#b4b4bb"/></radialGradient>
+  <filter id="tiny" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>
+  <clipPath id="planet-clip"><circle cx="17.5" cy="17.5" r="17.5"/></clipPath>
+</defs>`
+
+// 로켓 창문에는 사무실의 그 캐릭터가 타고 있다. 정장 차림의 넘긴 머리 그대로다
+const pilot = `<circle cx="6.5" cy="5.6" r="2.5" fill="#fff"/>
+  <circle cx="6.5" cy="5.7" r="1.75" fill="url(#head)"/>
+  <path d="M4.75 5.5a1.75 1.75 0 0 1 3.5 -.1q-.3 -.65 -.75 -.9q-1.3 .15 -2.75 1z" fill="${INK}"/>
+  <circle cx="6" cy="5.9" r=".22" fill="${INK}"/><circle cx="7.1" cy="5.9" r=".22" fill="${INK}"/>`
+
+const drawShip = (game      , body        , isLightSky         ) => {
+  const flicker = 3.4 + Math.sin(game.ticks * 0.9) * 0.9 + Math.min(2.4, game.speed * 0.8)
+  const flame = game.status === 'flying'
+    ? `<path d="M4.7 12.6Q6.5 ${num(13 + flicker * 1.3)} 8.3 12.6z" fill="${isLightSky ? '#8b8b93' : '#ffffff'}" opacity="0.55"/>
+       <path d="M5.5 12.6Q6.5 ${num(13 + flicker * 0.75)} 7.5 12.6z" fill="${isLightSky ? INK : '#ffffff'}"/>`
+    : ''
+  const fin = isLightSky ? '#55555c' : '#a9a9b1'
+  const blast = game.status === 'crashed'
+    ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
+        const angle = (i / 8) * Math.PI * 2
+        const reach = 7 + Math.min(game.restTicks, 20) * 0.5
+        return `<circle cx="${num(6.5 + Math.cos(angle) * reach)}" cy="${num(7 + Math.sin(angle) * reach)}" r="${i % 2 === 0 ? 1.5 : 0.9}" fill="${isLightSky ? INK : '#ffffff'}" opacity="${num(Math.max(0.1, 1 - game.restTicks / 40))}"/>`
+      }).join('')
+    : ''
+
+  return `<g transform="translate(${num(game.x * SCALE)} ${SHIP_TOP * SCALE}) scale(${SCALE})">
+    <ellipse cx="6.8" cy="7.4" rx="6" ry="7.6" fill="#000" opacity="0.1" filter="url(#tiny)" transform="translate(0.6 0.6)"/>
+    ${flame}
+    <path d="M3.4 7.6L.2 13.2q-.3 1 .7 .9L3.6 12z" fill="${fin}"/>
+    <path d="M9.6 7.6L12.8 13.2q.3 1 -.7 .9L9.4 12z" fill="${fin}"/>
+    <rect x="4.6" y="11" width="3.8" height="1.9" rx=".6" fill="${fin}"/>
+    <path d="M6.5 0C9.3 2.6 10 6.6 9.7 11.4q0 .6 -.6 .6H3.9q-.6 0 -.6 -.6C3 6.6 3.7 2.6 6.5 0z" fill="url(#${body})"/>
+    ${pilot}
+    ${blast}
+  </g>`
+}
+
+const drawBird = (game      , body        ) => {
+  const beat = Math.sin(game.ticks * 0.28)
+  // 날개는 몸에서 길게 뻗어 위아래로 크게 친다
+  const wing = (lift        , tip        ) => `M6.6 5.7Q${num(tip - 3.5)} ${num(5.7 - lift * 5)} ${tip} ${num(5.6 - lift * 4.6)}Q${num(tip - 2)} 5.9 11 6.1z`
+
+  return `<path d="${wing(beat * 0.85, 11.5)}" fill="${SUB}"/>
+    <path d="M1.8 5.4Q5 4.7 9 5Q13 5.3 15 5.8Q12 6.9 8 6.9Q4.5 6.9 1.8 5.4z" fill="url(#${body})"/>
+    <circle cx="2.7" cy="4.9" r="1.2" fill="url(#${body})"/>
+    <path d="M1.7 4.5L0 5L1.7 5.4z" fill="${SUB}"/>
+    <path d="M14.4 5.6L17 4.7L16.3 5.9L17 7.1z" fill="url(#${body})"/>
+    <path d="${wing(beat, 13.5)}" fill="url(#${body})"/>`
+}
+
+const drawPlane = (game      , body        ) => {
+  const blade = Math.abs(Math.cos(game.ticks * 1.1)) * 2.6
+
+  return `<path d="M17.2 2.8L18.2 0h2l-.2 3z" fill="${SUB}"/>
+    <rect x="1" y="2.4" width="20" height="2.4" rx="1.2" fill="url(#${body})"/>
+    <path d="M8 4.4L13.4 4.4L10.6 7H8.8z" fill="${SUB}"/>
+    <rect x=".3" y="${num(3.6 - blade)}" width=".6" height="${num(blade * 2)}" rx=".3" fill="${SUB}"/>
+    ${[4.6, 6.6, 8.6, 10.6, 12.6, 14.6].map(x => `<circle cx="${x}" cy="3.2" r=".42" fill="${body === 'lead' ? '#fff' : INK}" opacity="0.75"/>`).join('')}`
+}
+
+const drawUfo = (game      , body        ) => {
+  const lit = Math.floor(game.ticks / 7) % 3
+
+  return `<ellipse cx="10.5" cy="3.8" rx="5" ry="3.8" fill="${body === 'lead' ? '#d8d8dd' : '#8b8b93'}"/>
+    <ellipse cx="9" cy="2.6" rx="1.6" ry="1" fill="#fff" opacity="0.65"/>
+    <ellipse cx="10.5" cy="6.2" rx="10.5" ry="2.6" fill="url(#${body})"/>
+    ${[3, 6.75, 10.5, 14.25, 18].map((x, i) => `<circle cx="${x}" cy="6.4" r=".75" fill="${body === 'lead' ? '#fff' : INK}" opacity="${i % 3 === lit ? 1 : 0.3}"/>`).join('')}`
+}
+
+const blob = (w        , h        ) =>
+  `M${num(w * 0.3)} 0Q${num(w * 0.62)} ${num(-h * 0.06)} ${num(w * 0.82)} ${num(h * 0.14)}Q${w} ${num(h * 0.36)} ${num(w * 0.97)} ${num(h * 0.62)}Q${num(w * 0.92)} ${num(h * 0.92)} ${num(w * 0.6)} ${h}Q${num(w * 0.26)} ${num(h * 1.02)} ${num(w * 0.08)} ${num(h * 0.76)}Q${num(-w * 0.03)} ${num(h * 0.5)} ${num(w * 0.08)} ${num(h * 0.24)}Q${num(w * 0.15)} ${num(h * 0.05)} ${num(w * 0.3)} 0z`
+
+const drawRock = (game      , body        , w        , h        ) => {
+  const crater = body === 'lead' ? '#5d5d64' : '#b4b4bb'
+
+  return `<g class="calm-still" transform="rotate(${num((game.ticks * 0.9) % 360)} ${w / 2} ${h / 2})">
+    <path d="${blob(w, h)}" fill="url(#${body})"/>
+    <circle cx="${num(w * 0.34)}" cy="${num(h * 0.36)}" r="${num(h * 0.15)}" fill="${crater}"/>
+    <circle cx="${num(w * 0.68)}" cy="${num(h * 0.6)}" r="${num(h * 0.11)}" fill="${crater}"/>
+  </g>`
+}
+
+const drawPlanet = () => `<circle cx="17.5" cy="17.5" r="17.5" fill="url(#mate)"/>
+  <g clip-path="url(#planet-clip)" fill="#a9a9b1" opacity="0.55">
+    <rect y="6" width="35" height="2.4"/><rect y="13" width="35" height="4"/><rect y="22" width="35" height="1.8"/><rect y="27.5" width="35" height="3"/>
+  </g>`
+
+const drawMoon = () => `<circle cx="13.5" cy="13.5" r="13.5" fill="url(#mate)"/>
+  <circle cx="9" cy="9" r="3" fill="#c4c4cc"/><circle cx="18.5" cy="15" r="3.2" fill="#c4c4cc"/><circle cx="11" cy="20" r="2.1" fill="#c4c4cc"/>`
+
+const drawRinged = () => `<g transform="rotate(-12 20.5 11.5)">
+    <ellipse cx="20.5" cy="11.5" rx="19.6" ry="4.2" fill="none" stroke="#a9a9b1" stroke-width="1.7"/>
+    <circle cx="20.5" cy="11.5" r="11" fill="url(#mate)"/>
+    <path d="M.9 11.5a19.6 4.2 0 0 0 39.2 0" fill="none" stroke="#e8e8ec" stroke-width="1.7"/>
+  </g>`
+
+const drawFlare = (game      ) => {
+  const spin = (game.ticks * 3) % 360
+
+  return `<g class="calm-still" transform="rotate(${spin} 6.5 6.5)">
+    ${[0, 45, 90, 135, 180, 225, 270, 315].map(angle => `<rect x="6.1" y=".1" width=".8" height="2.4" rx=".4" fill="#ffffff" transform="rotate(${angle} 6.5 6.5)"/>`).join('')}
+  </g><circle cx="6.5" cy="6.5" r="4.4" fill="url(#flare)"/>`
+}
+
+const drawObstacle = (game      , obstacle          , body        ) => {
+  const { width, height } = framesOf(obstacle.kind)[0] 
+  const painters                             = {
+    bird: () => drawBird(game, body),
+    plane: () => drawPlane(game, body),
+    ufo: () => drawUfo(game, body),
+    asteroid: () => drawRock(game, body, width, height),
+    rock: () => drawRock(game, body, width, height),
+    planet: drawPlanet,
+    moon: drawMoon,
+    ringed: drawRinged,
+    flare: () => drawFlare(game),
+  }
+  const isFlipped = obstacle.drift > 0 && (obstacle.kind === 'bird' || obstacle.kind === 'plane')
+  const flip = isFlipped ? ` translate(${width} 0) scale(-1 1)` : ''
+
+  return `<g transform="translate(${num(obstacle.x * SCALE)} ${num(obstacle.y * SCALE)}) scale(${SCALE})${flip}">${painters[obstacle.kind]()}</g>`
+}
+
+const drawStars = (game      , light        ) => {
+  const count = Math.round((1 - light) * 46)
+  const dots           = []
+  for (let i = 0; i < count; i += 1) {
+    const x = (Math.imul(i + 1, 2654435761) >>> 25) % WIDTH
+    const y = ((Math.imul(i + 7, 40503) >>> 4) + game.scroll * (0.12 + (i % 3) * 0.1)) % HEIGHT
+    const twinkle = 0.35 + 0.55 * Math.abs(Math.sin(game.ticks * 0.03 + i))
+    dots.push(`<circle cx="${x * SCALE}" cy="${num(y * SCALE)}" r="${i % 5 === 0 ? 1.8 : 1.1}" fill="#fff" opacity="${num(twinkle * (1 - light))}"/>`)
+  }
+
+  return dots.join('')
+}
+
+const drawClouds = (game      , zone        , isLightSky         ) => {
+  if (zone > 1) return ''
+  const fill = isLightSky ? '#e6e6ea' : '#8b8b93'
+
+  return [0, 1, 2, 3].map(i => {
+    const span = HEIGHT + 60
+    const y = ((i * 47 + 8 + game.scroll * 0.55) % span) - 20
+    const x = ((i * 37 + 9) % (WIDTH + 12)) - 10
+
+    return `<g transform="translate(${x * SCALE} ${num(y * SCALE)})" fill="${fill}" opacity="0.75">
+      <rect x="0" y="16" width="130" height="24" rx="12"/><circle cx="46" cy="18" r="18"/><circle cx="82" cy="14" r="22"/>
+    </g>`
+  }).join('')
+}
+
+// 빠를수록 길고 많은 줄이 스쳐 지나가서 속도가 눈에 보인다
+const drawSpeedLines = (game      , isLightSky         ) => {
+  const extra = game.speed - 1.1
+  if (extra <= 0 || game.status !== 'flying') return ''
+  const count = Math.min(14, Math.round(extra * 9))
+  const length = 24 + extra * 46
+  const stroke = isLightSky ? INK : '#ffffff'
+
+  return Array.from({ length: count }, (_, i) => {
+    const x = ((Math.imul(i + 3, 2654435761) >>> 25) % WIDTH) * SCALE
+    const y = ((i * 37 + game.scroll * 2.4) % (HEIGHT + 20)) * SCALE - 60
+
+    return `<rect x="${x}" y="${num(y)}" width="1.6" height="${num(length)}" rx=".8" fill="${stroke}" opacity="0.16"/>`
+  }).join('')
+}
+
+const drawSun = (game      , zone        ) => {
+  if (zone !== 4) return ''
+  const progress = Math.min(1, (game.score - ZONE_STARTS.sun) / (GOAL - ZONE_STARTS.sun))
+  const radius = (8 + progress * 40) * SCALE
+  const centerY = (-(8 + progress * 40) + progress * (8 + progress * 40 + 22)) * SCALE
+  const rays = Array.from({ length: 24 }, (_, i) => {
+    const angle = (i / 24) * 360 + game.ticks * 0.3
+    const length = i % 2 === 0 ? 46 : 26
+
+    return `<rect x="-2" y="${num(-radius - 14 - length)}" width="4" height="${length}" rx="2" fill="#ffffff" opacity="0.85" transform="rotate(${num(angle)})"/>`
+  }).join('')
+
+  return `<g id="sun-body" transform="translate(${SCENE_WIDTH / 2} ${num(centerY)})">
+    <circle r="${num(radius * 1.55)}" fill="url(#glow)"/>${rays}<circle r="${num(radius)}" fill="url(#sun)"/>
+  </g>`
+}
+
+// 출발지는 사무실 바닥과 같은 모양의 판이다
+const drawGround = (game      ) => {
+  const top = (GROUND_TOP + game.scroll) * SCALE
+  if (top > SCENE_HEIGHT + 40) return ''
+
+  return `<g>
+    <rect x="28" y="${num(top + 14)}" width="${SCENE_WIDTH - 56}" height="210" rx="22" fill="#000" opacity="0.1" filter="url(#tiny)"/>
+    <rect x="22" y="${num(top + 10)}" width="${SCENE_WIDTH - 44}" height="210" rx="22" fill="#e1e1e6"/>
+    <rect x="22" y="${num(top)}" width="${SCENE_WIDTH - 44}" height="210" rx="22" fill="#f4f4f6"/>
+    <ellipse cx="${SCENE_WIDTH / 2}" cy="${num(top + 8)}" rx="62" ry="10" fill="#d8d8dd"/>
+  </g>`
+}
+
+const card = (x        , y        , w        , h        ) => `
+  <rect x="${x}" y="${y + 3}" width="${w}" height="${h}" rx="14" fill="#000" opacity="0.13" filter="url(#tiny)"/>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#fff"/>`
+
+const padded = (value        ) => String(Math.min(value, 9999))
+
+// 긴 번역 문장은 카드 안에 들어가도록 글자를 줄인다
+const fitSize = (text        , room        , size        ) => num(Math.min(size, room / textWidth(text)))
+
+// 사무실 말풍선과 같은 카드: 굵은 제목과 회색 보조 문구
+const statusCard = (game      , locale        ) => {
+  const best = Math.max(game.best, game.score)
+  const title = translate(locale, zoneHeadline(game.score))
+  const detail = translate(locale, `고도 ${padded(game.score)} · 최고 ${padded(best)}`)
+
+  return `${card(14, 14, 300, 62)}
+    <text x="30" y="41" font-size="${fitSize(title, 268, 17)}" font-weight="700" letter-spacing="-0.2" fill="${INK}">${title}</text>
+    <text x="30" y="62" font-size="${fitSize(detail, 268, 14)}" fill="${SUB}">${detail}</text>`
+}
+
+const centerCard = (locale        , source        , sourceDetail        ) => {
+  const title = translate(locale, source)
+  const detail = translate(locale, sourceDetail)
+  const w = 340
+  const x = (SCENE_WIDTH - w) / 2
+  const y = 270
+
+  return `${card(x, y, w, 84)}
+    <text x="${SCENE_WIDTH / 2}" y="${y + 36}" text-anchor="middle" font-size="${fitSize(title, 308, 20)}" font-weight="700" letter-spacing="-0.2" fill="${INK}">${title}</text>
+    <text x="${SCENE_WIDTH / 2}" y="${y + 62}" text-anchor="middle" font-size="${fitSize(detail, 308, 14)}" fill="${SUB}">${detail}</text>`
+}
+
+const messageCard = (game      , locale        ) => {
+  if (game.status === 'waiting') return centerCard(locale, '출발 준비가 끝났어요', '스페이스나 클릭으로 발사해요')
+  if (game.status === 'crashed') return centerCard(locale, '부딪혔어요', '스페이스나 클릭으로 다시 출발해요')
+  if (game.status === 'arrived') return centerCard(locale, '태양에 도착했어요!', '연결이 돌아오면 사무실로 돌아가요')
+
+  return ''
+}
+
+// 오른쪽 세로 막대: 땅에서 태양까지 어디쯤 왔는지 보여 준다
+const progressRail = (game      , isLightSky         ) => {
+  const top = 96
+  const bottom = SCENE_HEIGHT - 28
+  const y = bottom - (bottom - top) * Math.min(1, game.score / GOAL)
+  const rail = isLightSky ? INK : '#ffffff'
+
+  return `<rect x="${SCENE_WIDTH - 21}" y="${top}" width="4" height="${bottom - top}" rx="2" fill="${rail}" opacity="0.14"/>
+    <circle cx="${SCENE_WIDTH - 19}" cy="${top}" r="6" fill="${rail}" opacity="0.4"/>
+    <circle cx="${SCENE_WIDTH - 19}" cy="${num(y)}" r="6.5" fill="${rail}"/>`
+}
+
+const renderGame = (game      , locale         = 'ko') => {
+  const { top, bottom, isLightSky } = paletteOf(game.score)
+  const zone = zoneOf(game.score)
+  const light = Number.parseInt(bottom.slice(1, 3), 16) / 255
+  const body = isLightSky ? 'lead' : 'mate'
+
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" xml:lang="${locale}" width="${SCENE_WIDTH}" height="${SCENE_HEIGHT}" viewBox="0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}" font-family="'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif">
+  ${DEFS}
+  <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>
+  <rect width="${SCENE_WIDTH}" height="${SCENE_HEIGHT}" fill="url(#sky)"/>
+  ${drawStars(game, light)}
+  ${drawClouds(game, zone, isLightSky)}
+  ${drawSun(game, zone)}
+  <g class="calm-hidden">${drawSpeedLines(game, isLightSky)}</g>
+  ${drawGround(game)}
+  ${game.obstacles.map(one => drawObstacle(game, one, body)).join('')}
+  ${drawShip(game, body, isLightSky)}
+  ${progressRail(game, isLightSky)}
+  ${statusCard(game, locale)}
+  ${messageCard(game, locale)}
+</svg>`
+
+  return { source, width: SCENE_WIDTH, height: SCENE_HEIGHT }
+}
+
+return { SCENE_WIDTH, SCENE_HEIGHT, renderGame }
+})()
+// The page itself. The office and the game come from hooks/, joined in front of this by build.mjs
+const { INITIAL, activityFor, advance, renderScene } = scene
+const { TICKS_PER_SECOND, launch, newGame, steer, stepGame, stopSteering } = game
+const { renderGame } = gameScene
+
+const TEXT = {
+  en: {
+    title: 'Claude loses its connection? Fly a rocket.',
+    lead: 'The rest of the time, a small office shows what Claude Code is doing. Try both here, with nothing to install.',
+    unplug: 'Cut the connection',
+    officeHint: 'Pick a task, or just watch. This is a sample: no AI is running on this page.',
+    left: '← Left', launch: 'Launch', right: 'Right →',
+    reconnect: 'Reconnect and go back to the office',
+    gameHint: 'Steer with ← → and launch with the space bar. On a phone, hold the left or right half of the picture.',
+    appTitle: 'Keep it on your phone',
+    appLead: 'Add it to your home screen and it opens like an app, even with no connection. When you open it offline, the game starts right away.',
+    install: 'Install the app',
+    appNote: 'Android: open the browser menu and choose Install app or Add to Home screen. iPhone: in Safari, tap Share, then Add to Home Screen.',
+    installTitle: 'Use it in Claude Code',
+    installLead: 'Type this in the Claude Code prompt:',
+    copy: 'Copy', copied: 'Copied', copyFailed: 'Select it',
+    installNote: 'The pictures and the game show in the Claude desktop app. In a terminal the panel is text only. It has a test ad slot that shows no real ads, and you can turn it off for free.',
+    github: 'Full guide and source code on GitHub',
+    about: 'Free and open source (MIT). An independent project, not made or endorsed by Anthropic.',
+    online: 'Back in the office.',
+    search: 'Search the web', read: 'Read a file', edit: 'Edit a file', run: 'Run a command', delegate: 'Ask a teammate', ask: 'Ask you', done: 'Hand in the report',
+    say: {
+      start: '"Make the pet wave when a task is done"',
+      search: "I'll look up how others do this first.",
+      read: "Now I'll check the current code.",
+      edit: "I'll add the wave here.",
+      run: "Let's see if the tests pass.",
+      delegate: 'A teammate will check the other file.',
+      ask: 'Should it wave once or twice?',
+      done: 'The pet now waves when a task is done.',
+    },
+  },
+  ko: {
+    title: 'Claude의 인터넷이 끊기면, 로켓을 타러 가요.',
+    lead: '평소에는 Claude Code가 하는 일을 작은 사무실에서 보여 줘요. 설치 없이 여기서 둘 다 해 볼 수 있어요.',
+    unplug: '인터넷 끊어 보기',
+    officeHint: '할 일을 골라 보거나 그냥 지켜보세요. 예시 화면이라 실제 AI가 움직이는 것은 아니에요.',
+    left: '← 왼쪽', launch: '발사', right: '오른쪽 →',
+    reconnect: '다시 연결하고 사무실로 가기',
+    gameHint: '← →로 피하고 스페이스로 발사해요. 휴대폰에서는 그림의 왼쪽이나 오른쪽을 누르고 계세요.',
+    appTitle: '휴대폰에 앱으로 두기',
+    appLead: '홈 화면에 추가하면 앱처럼 열리고 인터넷이 없어도 돼요. 끊긴 채로 열면 바로 게임이 시작돼요.',
+    install: '앱 설치하기',
+    appNote: '안드로이드는 브라우저 메뉴에서 앱 설치나 홈 화면에 추가를, 아이폰은 Safari에서 공유, 홈 화면에 추가를 누르세요.',
+    installTitle: 'Claude Code에서 쓰기',
+    installLead: 'Claude Code 입력창에 이렇게 입력하세요.',
+    copy: '복사', copied: '복사했어요', copyFailed: '직접 선택해 주세요',
+    installNote: '그림과 게임은 Claude 데스크톱 앱에서 나와요. 터미널에서는 글로만 보여요. 시험용 광고 자리가 있지만 실제 광고는 없고, 무료로 끌 수 있어요.',
+    github: 'GitHub에서 자세한 안내와 코드 보기',
+    about: '무료 오픈소스(MIT)예요. Anthropic이 만들거나 보증한 것이 아닌 개인 프로젝트예요.',
+    online: '사무실로 돌아왔어요.',
+    search: '검색하기', read: '파일 읽기', edit: '파일 고치기', run: '명령 실행', delegate: '동료에게 맡기기', ask: '물어보기', done: '보고서 내기',
+    say: {
+      start: '"작업이 끝나면 펫이 손을 흔들게 해 줘"',
+      search: '먼저 다른 예시를 찾아볼게요.',
+      read: '지금 코드를 확인할게요.',
+      edit: '여기에 손 흔드는 동작을 넣을게요.',
+      run: '시험이 통과하는지 볼게요.',
+      delegate: '다른 파일은 동료가 확인할 거예요.',
+      ask: '한 번 흔들까요, 두 번 흔들까요?',
+      done: '이제 작업이 끝나면 펫이 손을 흔들어요.',
+    },
+  },
+}
+
+const THINKING = { station: 'desk', mode: 'think', headline: '요청을 살펴보고 있어요', tag: '' }
+const RETURNING = { station: 'desk', mode: 'think', headline: '자료를 들고 돌아오고 있어요', tag: '' }
+const WRITING = { station: 'desk', mode: 'write', headline: '답변을 쓰고 있어요', tag: '' }
+const REPORT = { station: 'front', mode: 'report', headline: '보고서를 가져왔어요', tag: '' }
+const ACTIVITIES = {
+  start: THINKING,
+  search: activityFor('WebSearch', { query: 'pet wave animation' }),
+  read: activityFor('Read', { file_path: 'pets.ts' }),
+  edit: activityFor('Edit', { file_path: 'pets.ts' }),
+  run: activityFor('Bash', { command: 'npm test' }),
+  delegate: activityFor('Agent', { description: 'helper' }),
+  ask: activityFor('AskUserQuestion', {}),
+  write: WRITING,
+  done: REPORT,
+}
+const BUTTONS = ['search', 'read', 'edit', 'run', 'delegate', 'ask', 'done']
+const SAMPLE = ['start', 'search', 'return', 'read', 'return', 'edit', 'run', 'write', 'done']
+const STEP_MS = 4200
+const LONG_STEER_TICKS = 100000
+
+const $ = id => document.getElementById(id)
+const stage = $('stage')
+// Storage can be blocked, and the page has to work without it
+const recall = key => { try { return localStorage.getItem(key) } catch { return null } }
+const remember = (key, value) => { try { localStorage.setItem(key, value) } catch {} }
+
+const asked = new URLSearchParams(location.search).get('lang')
+let locale = [asked, recall('lang'), (navigator.language || '').slice(0, 2)].find(one => one in TEXT) ?? 'en'
+const t = key => TEXT[locale][key]
+
+// Office
+let office = { ...INITIAL, outfit: 'suit' }
+let shown = 'start'
+let turn = 0
+let timer
+
+const patchFor = name => {
+  if (name === 'return') return { isCarrying: true, gathered: office.gathered + 1, say: `가져온 자료: ${office.tag}` }
+
+  return { say: t('say')[name] ?? '' }
+}
+const drawOffice = () => {
+  stage.innerHTML = renderScene(office, locale).source
+}
+const show = name => {
+  // Papers brought back stay on the desk until the next request
+  if (name === 'start') office = { ...office, gathered: 0 }
+  office = advance(office, name === 'return' ? RETURNING : ACTIVITIES[name], patchFor(name))
+  shown = name
+  drawOffice()
+}
+const playSample = () => {
+  show(SAMPLE[turn % SAMPLE.length])
+  turn += 1
+  clearTimeout(timer)
+  timer = setTimeout(playSample, STEP_MS)
+}
+const pickTask = name => {
+  show(name)
+  turn = 0
+  clearTimeout(timer)
+  // Someone is choosing: leave the scene alone for a while, then go back to the sample
+  timer = setTimeout(playSample, STEP_MS * 4)
+}
+
+// Game
+let flight
+let isPlaying = false
+let last = 0
+let owed = 0
+let held = 0
+let drawnAt = 0
+let lastSpoken = ''
+let isReallyOffline = false
+
+const drawGame = () => {
+  stage.innerHTML = renderGame(flight, locale).source
+  stage.classList.toggle('flying', flight.status === 'flying')
+  // Screen readers hear how a flight ends, not every frame
+  const card = flight.status === 'flying' ? '' : [...stage.querySelectorAll('svg > text')].slice(-2).map(one => one.textContent).join('. ')
+  if (card !== lastSpoken) $('spoken').textContent = card
+  lastSpoken = card
+}
+const tick = now => {
+  if (!isPlaying) return
+  // A tab that was hidden must not catch up all at once
+  owed = Math.min(owed + ((now - last) / 1000) * TICKS_PER_SECOND, 6)
+  last = now
+  const before = flight.status
+  let moved = false
+  while (owed >= 1) {
+    if (held !== 0 && flight.steerTicks < 2) flight = steer(flight, held, LONG_STEER_TICKS)
+    flight = stepGame(flight)
+    owed -= 1
+    moved = true
+  }
+  if (before === 'flying' && flight.status !== 'flying') {
+    release()
+    remember('best', String(flight.best))
+  }
+  const isStill = flight.status === 'waiting' || (flight.status !== 'flying' && flight.restTicks > 60)
+  if (moved && !isStill && now - drawnAt > 15) {
+    drawnAt = now
+    drawGame()
+  }
+  requestAnimationFrame(tick)
+}
+const press = direction => {
+  if (!isPlaying) return
+  held = direction
+  flight = steer(stopSteering(flight), direction, LONG_STEER_TICKS)
+}
+const release = () => {
+  held = 0
+  if (flight) flight = stopSteering(flight)
+}
+const fire = () => {
+  if (!isPlaying || flight.status === 'flying') return
+  flight = launch(flight)
+  if (flight.status === 'flying') release()
+  drawGame()
+}
+const enterGame = () => {
+  if (isPlaying) return
+  clearTimeout(timer)
+  isPlaying = true
+  flight = newGame(Date.now(), Number(recall('best')) || 0)
+  owed = 0
+  held = 0
+  last = performance.now()
+  stage.className = 'stage game'
+  document.body.classList.add('playing')
+  $('office').hidden = true
+  $('game').hidden = false
+  drawGame()
+  stage.focus({ preventScroll: true })
+  stage.scrollIntoView({ block: 'nearest' })
+  requestAnimationFrame(tick)
+}
+const leaveGame = () => {
+  if (!isPlaying) return
+  isPlaying = false
+  stage.className = 'stage office'
+  document.body.classList.remove('playing')
+  isReallyOffline = false
+  $('office').hidden = false
+  $('game').hidden = true
+  $('spoken').textContent = t('online')
+  turn = 0
+  playSample()
+  stage.focus({ preventScroll: true })
+}
+
+// Input
+const SIDES = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }
+addEventListener('keydown', event => {
+  if (!isPlaying || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('select')) return
+  if (event.code in SIDES) {
+    event.preventDefault()
+    if (!event.repeat) press(SIDES[event.code])
+  }
+  if (event.code === 'ArrowUp' || event.code === 'KeyW') {
+    event.preventDefault()
+    fire()
+  }
+  // Space still presses the button that has the focus
+  if (event.code === 'Space' && !event.target.closest?.('button, a')) {
+    event.preventDefault()
+    if (!event.repeat) fire()
+  }
+})
+addEventListener('keyup', event => {
+  if (isPlaying && SIDES[event.code] === held) release()
+})
+addEventListener('blur', () => release())
+
+const hold = (element, directionOf) => {
+  element.addEventListener('pointerdown', event => {
+    if (!isPlaying || event.button !== 0) return
+    if (flight.status !== 'flying') return
+    event.preventDefault()
+    element.setPointerCapture?.(event.pointerId)
+    press(directionOf(event))
+  })
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) element.addEventListener(name, () => isPlaying && release())
+}
+hold($('left'), () => -1)
+hold($('right'), () => 1)
+hold(stage, event => {
+  const box = stage.getBoundingClientRect()
+
+  return event.clientX < box.left + box.width / 2 ? -1 : 1
+})
+// The click that ends a crashed flight's steering must not start the next one
+let downStatus = ''
+stage.addEventListener('pointerdown', () => { downStatus = flight?.status ?? '' }, true)
+stage.addEventListener('click', () => { if (isPlaying && downStatus !== 'flying') fire() })
+$('launch').addEventListener('click', fire)
+for (const [id, direction] of [['left', -1], ['right', 1]]) {
+  $(id).addEventListener('contextmenu', event => event.preventDefault())
+  // A key press on the button gives a click without a pointer
+  $(id).addEventListener('click', event => { if (isPlaying && event.detail === 0) flight = steer(flight, direction) })
+}
+stage.addEventListener('contextmenu', event => { if (isPlaying) event.preventDefault() })
+$('unplug').addEventListener('click', enterGame)
+$('reconnect').addEventListener('click', leaveGame)
+// Losing the real connection starts the real thing
+addEventListener('offline', () => {
+  isReallyOffline = !isPlaying
+  enterGame()
+})
+addEventListener('online', () => { if (isReallyOffline) leaveGame() })
+
+$('copy').addEventListener('click', async () => {
+  let key = 'copied'
+  try {
+    await navigator.clipboard.writeText($('command').textContent)
+  } catch {
+    key = 'copyFailed'
+    getSelection().selectAllChildren($('command'))
+  }
+  $('copy').textContent = t(key)
+  setTimeout(() => { $('copy').textContent = t('copy') }, 2000)
+})
+
+const applyLanguage = () => {
+  document.documentElement.lang = locale
+  $('lang').value = locale
+  for (const element of document.querySelectorAll('[data-text]')) element.textContent = t(element.dataset.text)
+  $('tasks').replaceChildren(...BUTTONS.map(name => {
+    const button = document.createElement('button')
+    button.textContent = t(name)
+    button.addEventListener('click', () => pickTask(name))
+
+    return button
+  }))
+  if (isPlaying) drawGame()
+  else {
+    if (shown !== 'return') office = { ...office, say: t('say')[shown] ?? '', from: office.station }
+    drawOffice()
+  }
+}
+$('lang').addEventListener('change', event => {
+  locale = event.target.value
+  remember('lang', locale)
+  applyLanguage()
+})
+
+playSample()
+applyLanguage()
+isReallyOffline = navigator.onLine === false
+if (isReallyOffline || location.hash === '#game') enterGame()
+
+// App
+let installPrompt
+addEventListener('beforeinstallprompt', event => {
+  event.preventDefault()
+  installPrompt = event
+  $('install').hidden = false
+})
+$('install').addEventListener('click', async () => {
+  $('install').hidden = true
+  await installPrompt?.prompt()
+})
+addEventListener('appinstalled', () => { $('app').hidden = true })
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) $('app').hidden = true
+if (location.protocol.startsWith('http')) navigator.serviceWorker?.register('sw.js').catch(() => {})
+
+}
+</script>
+</body>
+</html>
