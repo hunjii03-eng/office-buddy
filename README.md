@@ -1,84 +1,100 @@
 # office-buddy for Claude
 
-Claude Code가 지금 무엇을 하는지 작은 사무실의 캐릭터로 보여 주는 패널입니다.
-파일을 읽으면 자료실로, 명령을 실행하면 서버실로 걸어가고, 답변이 끝나면 보고서를 들고 옵니다.
-인터넷이 끊기면 우주선 게임으로 바뀌고, 작업이 1분을 넘으면 "잠시만 더 기다려주세요"라고 알려 줍니다.
+**English** | [한국어](README.ko.md)
 
-A side panel for Claude Code that shows Claude's work as a character in a small office. It walks to the archive to read files and to the server room to run commands, and it hands in the answer as a report. When the internet drops, the panel turns into a rocket game.
+**Claude loses its connection? The panel turns into a rocket game.**
+The rest of the time, it shows what Claude Code is doing as a character in a small office.
 
-## 설치
+![The rocket game that appears when the connection drops, then the office character searching, editing a file, running a command and handing in a report](docs/demo.gif)
 
-Claude Code 입력창에서 실행합니다.
+<sub>Shown with a sample task. The game part is sped up.</sub>
+
+- **Offline:** the rocket game starts within about 20 seconds, and you are back in the office once the connection returns.
+- **Working:** it walks to the bookshelf to search the web, to the cabinet to read files, to the workbench to edit them and to the server corner to run commands.
+- **Waiting:** it tells you when Claude needs your answer, or when a task has taken more than a minute.
+- **Done:** it hands you the answer as a report.
+
+It needs no account of its own and no server. The scene is drawn inside Claude Code, in seven languages.
+
+> **Where the pictures show:** the Claude desktop app draws the office and the game. In a terminal, the panel is text only and there is no game. VS Code has no game either, and neither VS Code nor the mobile app has been tested.
+
+## Install
+
+In the Claude desktop app, press **+** next to the prompt, choose **Plugins**, then **Add marketplace**, enter `hunjii03-eng/office-buddy` and press **Add plugin**.
+
+Or type this in the Claude Code prompt:
 
 ```
 /plugin install office-buddy --marketplace hunjii03-eng/office-buddy
 ```
 
-`Add marketplace?`가 나오면 `y`를 누르고, 설치 범위는 Enter로 고릅니다. 터미널에서는 다음 명령도 같습니다.
+If it asks `Add marketplace?`, press `y`. Press Enter to choose the scope. The same from a shell:
 
 ```bash
 claude plugin install office-buddy --marketplace hunjii03-eng/office-buddy
 ```
 
-Claude 데스크톱 앱에서는 입력창 옆 **+**, **Plugins**, **Add marketplace**에 `hunjii03-eng/office-buddy`를 넣은 뒤 **Add plugin**을 누릅니다.
+The panel opens in the next session you start. If you don't see it, type `/office`. To try the game without unplugging anything, type `/office-demo offline`.
 
-### 폴더나 압축 파일로 설치
-
-이 폴더를 원하는 곳에 두고(압축 파일이면 먼저 풉니다) 터미널에서 실행합니다. `<폴더>`는 이 README가 있는 폴더의 전체 경로입니다.
+To remove it:
 
 ```bash
-claude plugin marketplace add "<폴더>"
+claude plugin uninstall office-buddy@office-buddy
+```
+
+<details>
+<summary>Install from a folder or a zip file</summary>
+
+Unzip it first, then run these with the full path of the folder that holds this README.
+
+```bash
+claude plugin marketplace add "<folder>"
 ```
 
 ```bash
 claude plugin install office-buddy@office-buddy
 ```
 
-Claude 데스크톱 앱에서는 입력창 옆 **+**, **Plugins**, **Add marketplace**에 폴더 경로를 넣은 뒤 **Add plugin**을 누릅니다.
+</details>
 
-설치한 뒤 시작한 세션부터 패널이 열립니다. 패널이 안 보이면 `/office`를 입력합니다. 지우려면 다음을 실행합니다.
+## Good to know
 
-```bash
-claude plugin uninstall office-buddy@office-buddy
-```
+- **There is a test ad slot, and you can turn it off.** It shows no real ads. Opening a report in the panel shows a 5-second placeholder first. Type `/office-plan paid` to turn it off: it costs nothing and is remembered. With the slot on, the panel opens up to 20 reports a day. Either way, answers still appear in the chat unless you turn on `hideAnswers`.
+- **Network:** it sends an empty HEAD request to `https://api.anthropic.com` every 20 seconds to check the connection. It sends no conversation content.
+- **Prompt:** it adds one short instruction to the system prompt so that Claude says what it is about to do. That line becomes the speech bubble, and it uses a few extra tokens.
+- **Reduced motion:** the scene stays still when your system asks for reduced motion.
+- **Translations** were made by Claude and have not been checked by native speakers.
 
-## 명령
+## Commands
 
-| 명령 | 하는 일 |
+| Command | What it does |
 |---|---|
-| `/office` | 패널을 엽니다 |
-| `/office-demo offline` | 우주선 게임을 미리 봅니다 |
-| `/office-demo home` | 토큰이 떨어져 퇴근한 화면을 미리 봅니다 |
-| `/office-demo error` | 오류 안내와 선택지를 미리 봅니다 |
-| `/office-demo clear` | 사무실로 돌아옵니다 |
-| `/office-plan paid` | 광고 없이 보고서를 엽니다 |
-| `/office-plan free` | 광고 자리를 거쳐 보고서를 엽니다 |
+| `/office` | Opens the panel |
+| `/office-demo offline` | Previews the rocket game |
+| `/office-demo home` | Previews the scene for running out of tokens |
+| `/office-demo error` | Previews an error and its choices |
+| `/office-demo clear` | Goes back to the office |
+| `/office-plan paid` | Opens reports without the ad slot |
+| `/office-plan free` | Opens reports after the ad slot |
 
-게임은 패널 아래쪽 안내 문구를 클릭한 뒤 `←` `→`로 피하고 스페이스로 발사합니다. 버튼으로도 조종할 수 있습니다.
+In the game, click the hint below the panel, steer with `←` `→` and launch with the space bar. The buttons work too.
 
-## 설정
+## Settings
 
-플러그인 설정에서 바꿀 수 있습니다.
+| Setting | Default | What it does |
+|---|---|---|
+| `hideAnswers` | off | Hides the answer in the chat until you open its report in the panel |
+| `language` | `auto` | `auto`, `ko`, `en`, `ja`, `zh`, `es`, `fr` or `de`. `auto` follows Claude Code, then your system |
+| `topUpUrl` | Claude usage page | The page that the top-up choice opens |
 
-- `hideAnswers`: 기본값은 꺼짐이라 답변이 대화창에 그대로 나옵니다. 켜면 답변을 가려 두고, 패널에서 보고서를 열어야 볼 수 있습니다.
-- `language`: `auto`, `ko`, `en`, `ja`, `zh`, `es`, `fr`, `de`. `auto`는 Claude Code의 언어 설정, 시스템 언어 순서로 따릅니다.
-- `topUpUrl`: 토큰 충전 선택지가 여는 주소입니다.
+The character wears a suit for Opus, a hoodie for Sonnet and plain clothes for other models.
 
-## 알아 둘 점
-
-- **광고는 시험용입니다.** 패널에서 보고서를 열 때 실제 광고 없이 5초짜리 자리 표시만 나옵니다. 하루 20번을 넘기면 무료 설정에서는 보고서가 열리지 않으니 `/office-plan paid`로 바꾸세요.
-- **네트워크:** 인터넷 연결을 확인하려고 20초마다 `https://api.anthropic.com`에 내용 없는 HEAD 요청을 보냅니다. 대화 내용은 보내지 않습니다.
-- **프롬프트:** 말풍선에 쓸 설명을 받으려고 시스템 프롬프트에 안내 한 문장을 더합니다.
-- **움직임 줄이기:** 컴퓨터에서 움직임(애니메이션) 줄이기를 켜 두면 캐릭터가 걷거나 움직이지 않고 끝난 모습만 보여 줍니다. The scene stays still when your system asks for reduced motion.
-- **복장:** Opus는 정장, Sonnet은 후드티, 그 밖의 모델은 기본 복장입니다.
-- **번역:** 7개 언어 번역은 Claude가 했고 원어민 검수 전입니다.
-
-## 테스트
+## Tests
 
 ```bash
 claude plugin test .
 ```
 
-## 라이선스
+## License
 
-MIT. 자세한 내용은 [LICENSE](LICENSE)를 보세요.
+MIT. See [LICENSE](LICENSE). This is an independent project, not made or endorsed by Anthropic.
