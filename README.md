@@ -5,6 +5,8 @@
 **Claude loses its connection? The panel turns into a rocket game.**
 The rest of the time, it shows what Claude Code is doing as a character in a small office.
 
+**[Play it in your browser](https://hunjii03-eng.github.io/office-buddy/)**, with nothing to install. On a phone, you can add it to the home screen and play offline.
+
 ![The rocket game that appears when the connection drops, then the office character searching, editing a file, running a command and handing in a report](docs/demo.gif)
 
 <sub>Shown with a sample task. The game part is sped up.</sub>
