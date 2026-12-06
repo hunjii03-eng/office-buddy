@@ -19,7 +19,7 @@ export type Game = {
   seed: number
 }
 
-export type Station = 'desk' | 'library' | 'archive' | 'meeting' | 'workshop' | 'server' | 'front' | 'door'
+export type Station = 'desk' | 'library' | 'archive' | 'meeting' | 'workshop' | 'server' | 'front' | 'door' | 'bed'
 
 export type Mode =
   | 'idle'
@@ -35,6 +35,7 @@ export type Mode =
   | 'error'
   | 'home'
   | 'phone'
+  | 'sleep'
 
 export type Outfit = 'suit' | 'casual' | 'plain'
 

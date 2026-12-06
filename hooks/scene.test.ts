@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { activityFor, advance, IDLE_TRIPS, idleStep, INITIAL, renderScene } from './scene'
+import { activityFor, advance, fallAsleep, INITIAL, renderScene, SLEEPING } from './scene'
 
 describe('activityFor', () => {
   test('웹 검색은 도서관으로 간다', async () => {
@@ -74,7 +74,7 @@ describe('renderScene', () => {
   })
 
   test('움직임 줄이기용 그림에는 움직임이 없고 같은 말이 보인다', async () => {
-    for (const mode of ['idle', 'think', 'search', 'read', 'edit', 'run', 'delegate', 'ask', 'write', 'report', 'error', 'home', 'phone'] as const) {
+    for (const mode of ['idle', 'think', 'search', 'read', 'edit', 'run', 'delegate', 'ask', 'write', 'report', 'error', 'home', 'phone', 'sleep'] as const) {
       const { source } = renderScene({ ...INITIAL, station: 'server', from: 'desk', mode, say: '확인할게요' })
       const [moving, still] = source.split('<g class="office-still" display="none">') as [string, string]
       expect(/<animate|<set/.test(moving)).toBe(true)
@@ -96,22 +96,27 @@ describe('renderScene', () => {
   })
 })
 
-describe('쉬는 동안 돌아다니기', () => {
-  test('쉬고 있으면 다른 곳에 들렀다가 책상으로 돌아온다', async () => {
-    const trip = idleStep(INITIAL, 0)
-    expect([trip.station, trip.from, trip.mode, trip.headline]).toEqual(['library', 'desk', 'idle', '책장을 둘러보고 있어요'])
-    expect(idleStep(INITIAL, 0.99).station).toBe(IDLE_TRIPS.at(-1)!.station)
-    const back = idleStep(trip, 0.5)
-    expect([back.station, back.from, back.headline]).toEqual(['desk', 'library', INITIAL.headline])
+describe('할 일이 없으면 잔다', () => {
+  test('책상에서 쉬고 있으면 침대로 가서 잔다', async () => {
+    const asleep = fallAsleep(INITIAL)
+    expect([asleep.station, asleep.from, asleep.mode, asleep.headline]).toEqual(['bed', 'desk', 'sleep', SLEEPING.headline])
+    expect(renderScene(asleep, 'en').source.includes('Nothing to do, taking a nap')).toBe(true)
   })
 
-  test('일하는 중이거나 보고서를 들고 있으면 그대로 둔다', async () => {
+  test('일하는 중이거나 보고서를 들고 있거나 멈춘 직후면 깨어 있다', async () => {
     for (const busy of [advance(INITIAL, activityFor('Read', { file_path: 'a.ts' })), advance(INITIAL, { station: 'front', mode: 'report', headline: '보고서를 가져왔어요', tag: '' }), advance(INITIAL, { station: 'desk', mode: 'idle', headline: '하던 일을 멈췄어요', tag: '' })]) {
-      expect(idleStep(busy, 0.3)).toBe(busy)
+      expect(fallAsleep(busy)).toBe(busy)
     }
   })
 
-  test('복장은 그대로다', async () => {
-    expect(idleStep({ ...INITIAL, outfit: 'suit' }, 0.4).outfit).toBe('suit')
+  test('새 일이 오면 침대에서 일어나 걸어 나오고 복장은 그대로다', async () => {
+    const woke = advance(fallAsleep({ ...INITIAL, outfit: 'suit' }), activityFor('Bash', { command: 'npm test' }))
+    expect([woke.from, woke.station, woke.outfit]).toEqual(['bed', 'server', 'suit'])
+    const { source } = renderScene(woke)
+    expect(source.includes('<text') && !source.includes('>z\n')).toBe(true)
+  })
+
+  test('자는 동안에는 기다려 달라는 말을 하지 않는다', async () => {
+    expect(renderScene({ ...fallAsleep(INITIAL), isTakingLong: true }).source.includes('잠시만 더 기다려주세요')).toBe(false)
   })
 })

@@ -14,6 +14,7 @@ const SPOTS: Record<Station, { at: Point; via: Point[]; face: number }> = {
   meeting: { at: [6.6, 8.3], via: [], face: 1 },
   front: { at: [5.2, 8.6], via: [], face: 0 },
   door: { at: [9.1, 3.7], via: [[7, 6.4]], face: 1 },
+  bed: { at: [2.2, 2.1], via: [[3.4, 6.4]], face: -1 },
 }
 
 const SECONDS_PER_CELL = 0.22
@@ -37,7 +38,7 @@ export const INITIAL: Scene = {
 }
 
 export const LONG_WAIT_LINE = '잠시만 더 기다려주세요'
-const NOT_WORKING: readonly Mode[] = ['idle', 'ask', 'report', 'error', 'home', 'phone']
+const NOT_WORKING: readonly Mode[] = ['idle', 'ask', 'report', 'error', 'home', 'phone', 'sleep']
 
 // 사용자의 답을 기다리거나 일이 끝난 뒤에는 기다려 달라고 하지 않는다
 export const showsLongWait = (scene: Scene) => scene.isTakingLong && !NOT_WORKING.includes(scene.mode)
@@ -93,24 +94,13 @@ export const activityFor = (tool: string, input: Record<string, unknown>): Activ
 
 export const isGathering = (mode: Mode) => mode === 'search' || mode === 'read'
 
-// 할 일이 없을 때 가끔 들르는 곳. 늘 같은 자세로 앉아 있으면 쉬는 시간이 가장 길어서 지루해진다
-export const IDLE_TRIPS: readonly Activity[] = [
-  { station: 'library', mode: 'idle', headline: '책장을 둘러보고 있어요', tag: '' },
-  { station: 'archive', mode: 'idle', headline: '서류를 정리하고 있어요', tag: '' },
-  { station: 'workshop', mode: 'idle', headline: '작업대를 정돈하고 있어요', tag: '' },
-  { station: 'meeting', mode: 'idle', headline: '회의 탁자에서 쉬고 있어요', tag: '' },
-]
+// 할 일이 없으면 구석 침대에 가서 잔다. 새 일이 들어오면 다른 활동으로 바뀌면서 일어나 걸어 나온다
+export const SLEEPING: Activity = { station: 'bed', mode: 'sleep', headline: '할 일이 없어서 자고 있어요', tag: '' }
 
-const isResting = (scene: Scene) =>
-  scene.mode === 'idle' && (scene.headline === INITIAL.headline || IDLE_TRIPS.some(trip => trip.headline === scene.headline))
+// 책상에서 쉬고 있을 때만 잔다. 멈춘 직후나 보고서를 들고 있을 때는 깨어 있는다
+export const isResting = (scene: Scene) => scene.mode === 'idle' && scene.station === 'desk' && scene.headline === INITIAL.headline
 
-// 쉬는 중이면 책상과 다른 곳을 오간다. roll은 0 이상 1 미만이고, 쉬는 중이 아니면 그대로 둔다
-export const idleStep = (scene: Scene, roll: number): Scene => {
-  if (!isResting(scene)) return scene
-  if (scene.station !== 'desk') return advance(scene, INITIAL)
-
-  return advance(scene, IDLE_TRIPS[Math.floor(roll * IDLE_TRIPS.length) % IDLE_TRIPS.length]!)
-}
+export const fallAsleep = (scene: Scene): Scene => (isResting(scene) ? advance(scene, SLEEPING) : scene)
 
 export const advance = (scene: Scene, next: Activity, patch: Partial<Scene> = {}): Scene => {
   const isSame = scene.station === next.station && scene.mode === next.mode && scene.tag === next.tag
@@ -235,6 +225,36 @@ const workbench = () =>
 const door = () =>
   box(9.75, 3, 10, 4.4, 0, 2.7) + `<circle cx="${iso(9.75, 3.3, 1.2)[0]}" cy="${iso(9.75, 3.3, 1.2)[1]}" r="1.6" fill="#8e8e96"/>`
 
+// 뒤쪽 구석의 침대: 머리맡은 벽 쪽, 개어 둔 이불은 발치에 있다
+const bed = () =>
+  castShadow(0.1, 0.1, 2, 1.7, 0.3) +
+  box(0.1, 0.1, 2, 1.7, 0, 0.35) +
+  box(0.15, 0.15, 1.95, 1.65, 0.35, 0.58) +
+  box(0.1, 0.1, 0.28, 1.7, 0.35, 1.15) +
+  box(0.4, 0.45, 0.85, 1.35, 0.58, 0.72) +
+  face([iso(1.5, 0.15, 0.58), iso(1.95, 0.15, 0.58), iso(1.95, 1.65, 0.58), iso(1.5, 1.65, 0.58)], '#d0d0d6', 1) +
+  face([iso(1.5, 1.65, 0.5), iso(1.95, 1.65, 0.5), iso(1.95, 1.65, 0.62), iso(1.5, 1.65, 0.62)], '#bdbdc4', 1)
+
+// 침대에 누운 A: 베개 위의 머리, 덮은 이불, 천천히 떠오르는 z
+const sleeper = () => {
+  const [hx, hy] = iso(0.62, 0.9, 0.86)
+  const blanket = face([iso(0.95, 0.15, 0.74), iso(1.97, 0.15, 0.7), iso(1.97, 1.67, 0.7), iso(0.95, 1.67, 0.74)], '#c8c8ce', 2) +
+    face([iso(0.95, 1.67, 0.4), iso(1.97, 1.67, 0.4), iso(1.97, 1.67, 0.7), iso(0.95, 1.67, 0.74)], '#b4b4bb', 2) +
+    face([iso(1.97, 0.15, 0.4), iso(1.97, 1.67, 0.4), iso(1.97, 1.67, 0.7), iso(1.97, 0.15, 0.7)], '#a9a9b1', 2) +
+    line(iso(0.98, 0.2, 0.75), iso(0.98, 1.62, 0.75), '#e6e6ea', 2.4)
+  const zs = [0, 1, 2].map(i => `<text x="${hx + 14 + i * 9}" y="${hy - 14 - i * 11}" font-size="${10 + i * 3}" font-weight="700" fill="${SUB}">z
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.2;0.7;1" dur="2.4s" begin="${i * 0.6}s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0 4;0 -4" dur="2.4s" begin="${i * 0.6}s" repeatCount="indefinite"/></text>`).join('')
+
+  return `<g>
+    <animateTransform attributeName="transform" type="translate" values="0 0;0 -0.8;0 0" dur="3.2s" repeatCount="indefinite"/>
+    <circle cx="${hx}" cy="${hy}" r="9" fill="url(#head)"/>
+    <path d="M${hx - 9} ${hy - 1}a9 9 0 0 1 14 -7q-6 1 -14 7z" fill="#55555c"/>
+    <path d="M${hx - 4} ${hy + 2}q2 1.6 4 0M${hx + 2} ${hy + 3.5}q2 1.6 4 0" fill="none" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
+    ${blanket}
+  </g>${zs}`
+}
+
 const meetingTable = () => {
   const [x, y] = iso(8, 7.2, 0.94)
 
@@ -357,8 +377,8 @@ const character = (scene: Scene) => {
   const held = scene.isCarrying ? `<rect x="-6" y="-27" width="15" height="11" rx="2" fill="#fff"/>` : ''
   const hasCase = scene.outfit === 'suit' && !scene.isCarrying && scene.station !== 'desk' && scene.mode !== 'report'
   const drawn = figure(0, 0, scene.outfit, SPOTS[scene.station].face, swing(20, -4), swing(-20, 4), moves, held, hasCase)
-  // 퇴근하면 문까지 걸어가서 사라진다
-  const leaves = scene.mode === 'home' ? `<set attributeName="opacity" to="0" begin="${walk.seconds}s" fill="freeze"/>` : ''
+  // 퇴근하면 문까지, 잘 때는 침대 옆까지 걸어가서 사라진다
+  const leaves = scene.mode === 'home' || scene.mode === 'sleep' ? `<set attributeName="opacity" to="0" begin="${walk.seconds}s" fill="freeze"/>` : ''
 
   if (walk.seconds === 0) return `<g transform="translate(${x} ${y})">${leaves}${drawn}</g>`
 
@@ -434,6 +454,7 @@ const overlays: Record<Mode, (x: number, y: number, begin: number, locale: Local
     </g>`,
   error: (x, y, begin) => badge(x - 28, y - 30, '!', begin),
   home: () => '',
+  sleep: () => sleeper(),
   phone: (x, y) => `
     <rect x="${x + 11}" y="${y - 52}" width="6" height="14" rx="2" fill="${INK}"/>
     ${[0, 1].map(i => `<path d="M${x + 21 + i * 5} ${y - 52}q4 7 0 14" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round">${pulse('1s', `${i * 0.2}s`)}</path>`).join('')}`,
@@ -450,11 +471,17 @@ const bubble = (scene: Scene, x: number, y: number, isCompact: boolean, locale: 
   const [minX, maxX, minY] = [10, 630, 12]
   // 노트북과 동료를 가리지 않도록 말풍선을 A의 왼쪽으로 민다
   const leansLeft = scene.station === 'desk' || scene.station === 'meeting' || scene.station === 'front'
-  const left = isCompact ? 215 :Math.min(Math.max(leansLeft ? x - w + 30 : x - w / 2, minX), maxX - w)
-  const top = isCompact ? 288 : Math.max(y - 62 - h, minY)
+  // 잘 때는 침대를 가리지 않도록 오른쪽 옆에 둔다
+  const isAsleep = scene.mode === 'sleep'
+  const left = isCompact ? 215 : Math.min(Math.max(isAsleep ? x + 40 : leansLeft ? x - w + 30 : x - w / 2, minX), maxX - w)
+  const top = isCompact ? 288 : Math.max(isAsleep ? y - 70 - h / 2 : y - 62 - h, minY)
   const textX = left + 14 * scale
   const tailX = Math.min(Math.max(x, left + 14), left + w - 14)
   const bottom = isCompact ? top : top + h
+  // 옆에 둔 말풍선은 꼬리를 왼쪽으로 내민다
+  const tail = isAsleep
+    ? `<polygon points="${left + 1},${top + h / 2 - 7 * scale} ${left + 1},${top + h / 2 + 7 * scale} ${left - 8 * scale},${top + h / 2}" fill="#fff"/>`
+    : `<polygon points="${tailX - 7 * scale},${bottom - 1} ${tailX + 7 * scale},${bottom - 1} ${tailX},${bottom + 8 * scale}" fill="#fff"/>`
   const texts = detail
     .map((text, i) => `<text x="${textX}" y="${top + (39 + i * 17) * scale}" font-size="${12 * scale}" fill="${i < waiting.length ? INK : SUB}">${escapeXml(text)}</text>`)
     .join('')
@@ -462,7 +489,7 @@ const bubble = (scene: Scene, x: number, y: number, isCompact: boolean, locale: 
   return `
     <rect x="${left}" y="${top + 3}" width="${w}" height="${h}" rx="${14 * scale}" fill="#000" opacity="0.13" filter="url(#tiny)"/>
     <rect x="${left}" y="${top}" width="${w}" height="${h}" rx="${14 * scale}" fill="#fff"/>
-    <polygon points="${tailX - 7 * scale},${bottom - 1} ${tailX + 7 * scale},${bottom - 1} ${tailX},${bottom + 8 * scale}" fill="#fff"/>
+    ${tail}
     <text x="${textX}" y="${top + 21 * scale}" font-size="${13 * scale}" font-weight="700" letter-spacing="-0.2" fill="${INK}">${escapeXml(clip(translate(locale, scene.headline), 22))}</text>
     ${texts}`
 }
@@ -483,10 +510,10 @@ const layers = (scene: Scene, locale: Locale, isStill: boolean) => {
   const isCompact = scene.mode === 'write'
   const world = isCompact
     ? ''
-    : `${plate()}${library()}${archive()}${server()}${door()}${workbench()}${scene.mode === 'delegate' ? after(seconds, figure(...iso(8.9, 5.9), 'plain', -1, '', '', '')) : ''}${meetingTable()}`
+    : `${plate()}${bed()}${library()}${archive()}${server()}${door()}${workbench()}${scene.mode === 'delegate' ? after(seconds, figure(...iso(8.9, 5.9), 'plain', -1, '', '', '')) : ''}${meetingTable()}`
   const body = `${world}
   ${desk(scene)}
-  ${isStill && scene.mode === 'home' ? '' : character(scene)}
+  ${isStill && (scene.mode === 'home' || scene.mode === 'sleep') ? '' : character(scene)}
   ${after(seconds, overlays[scene.mode](x, y, seconds, locale))}
   ${after(seconds, bubble(scene, x, y, isCompact, locale))}`
 

@@ -9,10 +9,9 @@ const FALLBACK: Locale = 'en'
 const ROWS: readonly (readonly [string, string, string, string, string, string, string])[] = [
   // 사무실
   ['잠시만 더 기다려주세요', 'Just a moment longer', 'もう少しお待ちください', '请再稍等一下', 'Espera un poco más', 'Encore un instant', 'Bitte noch kurz warten'],
-  ['책장을 둘러보고 있어요', 'Browsing the bookshelf', '本棚を眺めています', '正在看看书架', 'Mirando la estantería', "Coup d'œil aux étagères", 'Stöbert im Bücherregal'],
-  ['서류를 정리하고 있어요', 'Tidying up the files', '書類を整理しています', '正在整理文件', 'Ordenando los papeles', 'Rangement des dossiers', 'Räumt die Akten auf'],
-  ['작업대를 정돈하고 있어요', 'Tidying the workbench', '作業台を片付けています', '正在收拾工作台', 'Ordenando el taller', "Rangement de l'établi", 'Räumt die Werkbank auf'],
-  ['회의 탁자에서 쉬고 있어요', 'Resting at the meeting table', '会議テーブルで休んでいます', '正在会议桌旁休息', 'Descansando en la mesa', 'Pause à la table de réunion', 'Ruht am Besprechungstisch'],
+  ['자는 동안 우주선 게임 하기', 'Play the rocket game while it sleeps', '寝ている間にロケットゲームで遊ぶ', '趁它睡觉玩火箭游戏', 'Jugar al cohete mientras duerme', 'Jouer à la fusée pendant la sieste', 'Raketenspiel spielen, solange es schläft'],
+  ['게임 그만하기', 'Stop playing', 'ゲームをやめる', '不玩了', 'Dejar de jugar', 'Arrêter de jouer', 'Spiel beenden'],
+  ['할 일이 없어서 자고 있어요', 'Nothing to do, taking a nap', 'やることがないので寝ています', '没事可做，正在打盹', 'Sin tareas, echando la siesta', 'Rien à faire, petite sieste', 'Nichts zu tun, kurzes Nickerchen'],
   ['잠깐 쉬고 있어요', 'Taking a short break', '少し休憩しています', '正在稍作休息', 'Tomando un descanso', 'Petite pause en cours', 'Mache kurz Pause'],
   ['자료를 찾고 있어요', 'Looking things up', '資料を探しています', '正在查找资料', 'Buscando información', 'Recherche en cours', 'Suche nach Infos'],
   ['글을 가져오고 있어요', 'Fetching a page', 'ページを取得しています', '正在获取网页', 'Obteniendo una página', 'Récupération de la page', 'Lade eine Seite'],

@@ -15,6 +15,7 @@ The rest of the time, it shows what Claude Code is doing as a character in a sma
 - **Working:** it walks to the bookshelf to search the web, to the cabinet to read files, to the workbench to edit them and to the server corner to run commands.
 - **Waiting:** it tells you when Claude needs your answer, or when a task has taken more than a minute.
 - **Done:** it hands you the answer as a report.
+- **Nothing to do:** after about a minute it goes to bed in the corner. While it sleeps, a button in the panel opens the rocket game.
 
 It needs no account of its own and no server. The scene is drawn inside Claude Code, in seven languages.
 

@@ -163,17 +163,43 @@ describe('게임 입력', () => {
   })
 })
 
-describe('쉬는 동안 돌아다니기', () => {
-  test('할 일이 없으면 잠시 뒤 다른 곳에 가 있고, 게임 중에는 움직이지 않는다', SLOW_PC, async ($: any, on: any) => {
+describe('할 일이 없으면 잔다', () => {
+  test('1분쯤 쉬면 침대에서 자고, 게임 중에는 자러 가지 않는다', SLOW_PC, async ($: any, on: any) => {
     let answer: unknown = REACHED
     const { clock, ui } = await started($, on, () => answer)
     const said = async () => ((await ui.find({ type: 'Svg' })) as any).props.alt as string
-    const first = await said()
-    await clock.advance(25100)
-    expect(await said() !== first).toBe(true)
+    await clock.advance(40000)
+    expect((await said()).includes('잠깐 쉬고 있어요') || (await said()).includes('Taking a short break')).toBe(true)
+    await clock.advance(31000)
+    expect((await said()).includes('자고 있어요') || (await said()).includes('taking a nap')).toBe(true)
     answer = NO_NETWORK
     await clock.advance(PROBE_MS)
     expect(await hasGame(ui)).toBe(true)
+    await ui.unmount()
+  })
+
+  test('자는 동안 버튼을 누르면 게임을 하고, 그만하면 다시 자는 모습이다', SLOW_PC, async ($: any, on: any) => {
+    const { clock, ui } = await started($, on, () => REACHED)
+    expect(await ui.find({ key: 'play-while-asleep' })).toBeUndefined()
+    await clock.advance(71000)
+    await ui.press({ key: 'play-while-asleep' })
+    expect(await hasGame(ui)).toBe(true)
+    // 인터넷이 멀쩡해도 게임이 닫히지 않는다
+    await clock.advance(PROBE_MS)
+    expect(await hasGame(ui)).toBe(true)
+    await ui.press({ key: 'game-stop' })
+    expect(await hasGame(ui)).toBe(false)
+    expect(await ui.find({ key: 'play-while-asleep' })).toBeDefined()
+    await ui.unmount()
+  })
+
+  test('게임 중에 새 요청이 오면 게임을 닫고 일하러 간다', SLOW_PC, async ($: any, on: any) => {
+    const { clock, ui } = await started($, on, () => REACHED)
+    await clock.advance(71000)
+    await ui.press({ key: 'play-while-asleep' })
+    await $.turn.start({ text: 'x', turnId: 't' })
+    expect(await hasGame(ui)).toBe(false)
+    expect(await ui.find({ key: 'play-while-asleep' })).toBeUndefined()
     await ui.unmount()
   })
 })

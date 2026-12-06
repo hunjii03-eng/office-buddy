@@ -5,7 +5,7 @@ import type { Activity, ChoiceId, Plan, Report, Situation } from '../types'
 import type { Usage } from './access'
 import { dayOf, decideAccess, recordAccess } from './access'
 import { letterOf, NO_SITUATION, OFFLINE, ON_THE_PHONE, outfitFor, situationForError, situationForRefusal, WENT_HOME } from './problems'
-import { activityFor, advance, idleStep, INITIAL, isGathering, LONG_WAIT_LINE, logLine, renderScene, showsLongWait } from './scene'
+import { activityFor, advance, fallAsleep, INITIAL, isGathering, isResting, LONG_WAIT_LINE, logLine, renderScene, showsLongWait } from './scene'
 import { launch, newGame, steer, stepGame, TICKS_PER_SECOND } from './game'
 import { renderGame, SCENE_HEIGHT, SCENE_WIDTH } from './game-scene'
 import { localeFromSetting, systemLocale, translate, translateLogLine } from './i18n'
@@ -22,8 +22,9 @@ const NETWORK_FAILURE = /\) failed: /
 const CHOICE_COLUMNS = 30
 const CELL_PIXELS = 8
 const LONG_WAIT_MS = 60000
-// 쉬는 동안 이만큼마다 다른 곳에 들렀다가 책상으로 돌아온다
-const IDLE_EVERY_MS = 25000
+// 할 일 없이 이만큼 쉬면 침대에 가서 잔다
+const SLEEP_AFTER_MS = 60000
+const REST_CHECK_MS = 10000
 
 const NO_REPORT: Report = { status: 'none', answer: '', adLeft: 0 }
 
@@ -203,10 +204,32 @@ const controlOfflineGame = async ($: EngineInterface, control: string) => {
   if (control === 'right') await update($, game, current => steer(current, 1))
 }
 
-// 문제 안내나 게임이 떠 있을 때는 돌아다니지 않는다
-const wander = async ($: EngineInterface) => {
-  if ((await read($, situation)).kind !== 'none') return
-  await update($, scene, current => idleStep(current, Math.random()))
+// 책상에서 쉰 시간. 확인할 때마다 더하고, 쉬는 중이 아니면 0으로 돌린다
+let restedMs = 0
+
+// 문제 안내나 게임이 떠 있을 때는 자러 가지 않는다
+const checkRest = async ($: EngineInterface) => {
+  const current = await read($, scene)
+  if (!isResting(current) || (await read($, situation)).kind !== 'none') {
+    restedMs = 0
+
+    return
+  }
+  restedMs += REST_CHECK_MS
+  if (restedMs >= SLEEP_AFTER_MS) await update($, scene, latest => fallAsleep(latest))
+}
+
+// 자는 동안 누르면 우주선 게임을 한다. 인터넷이 멀쩡해도 닫히지 않고, 그만하면 다시 자는 모습으로 돌아온다
+const playWhileAsleep = async ($: EngineInterface) => {
+  isOfflineDemo = true
+  beforeOffline = NO_SITUATION
+  await startOfflineGame($)
+}
+
+const stopPlaying = async ($: EngineInterface) => {
+  isOfflineDemo = false
+  beforeOffline = NO_SITUATION
+  await update($, situation, () => NO_SITUATION)
 }
 
 const leaveOffline = async ($: EngineInterface) => {
@@ -258,7 +281,7 @@ export const register: Register = (on, options) => {
     })
     $.clock.every(PROBE_EVERY_MS, () => void checkConnection($))
     $.clock.every(GAME_TICK_MS, () => void stepOfflineGame($))
-    $.clock.every(IDLE_EVERY_MS, () => void wander($))
+    $.clock.every(REST_CHECK_MS, () => void checkRest($))
 
     return next(e)
   })
@@ -492,6 +515,7 @@ export const register: Register = (on, options) => {
             <Button key="game-launch" variant="primary" label={tr('발사')} onPress={() => void controlOfflineGame($, 'launch')} />
             <Button key="game-right" label={tr('오른쪽 →')} onPress={() => void controlOfflineGame($, 'right')} />
           </Box>
+          {isOfflineDemo && <Button key="game-stop" label={tr('게임 그만하기')} onPress={() => void stopPlaying($)} />}
           <Client key="spaceship" module="./game-view.tsx" props={{ locale: String(locale) }} />
           {/* 게임 중에도 받아 둔 보고서는 열 수 있어야 한다 */}
           {controls}
@@ -537,6 +561,9 @@ export const register: Register = (on, options) => {
           <Svg source={drawn.source} alt={tr(`캐릭터 A: ${tr(current.headline)}`)} width={Math.round(drawn.width * fit)} height={Math.round(drawn.height * fit)} isInteractive />
           {choices}
         </Box>
+        {current.mode === 'sleep' && Client !== undefined && (
+          <Button key="play-while-asleep" variant="primary" label={tr('자는 동안 우주선 게임 하기')} onPress={() => void playWhileAsleep($)} />
+        )}
         {controls}
       </Box>
     )
