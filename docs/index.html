@@ -110,6 +110,10 @@ const FALLBACK         = 'en'
 const ROWS                                                                                 = [
   // 사무실
   ['잠시만 더 기다려주세요', 'Just a moment longer', 'もう少しお待ちください', '请再稍等一下', 'Espera un poco más', 'Encore un instant', 'Bitte noch kurz warten'],
+  ['책장을 둘러보고 있어요', 'Browsing the bookshelf', '本棚を眺めています', '正在看看书架', 'Mirando la estantería', "Coup d'œil aux étagères", 'Stöbert im Bücherregal'],
+  ['서류를 정리하고 있어요', 'Tidying up the files', '書類を整理しています', '正在整理文件', 'Ordenando los papeles', 'Rangement des dossiers', 'Räumt die Akten auf'],
+  ['작업대를 정돈하고 있어요', 'Tidying the workbench', '作業台を片付けています', '正在收拾工作台', 'Ordenando el taller', "Rangement de l'établi", 'Räumt die Werkbank auf'],
+  ['회의 탁자에서 쉬고 있어요', 'Resting at the meeting table', '会議テーブルで休んでいます', '正在会议桌旁休息', 'Descansando en la mesa', 'Pause à la table de réunion', 'Ruht am Besprechungstisch'],
   ['잠깐 쉬고 있어요', 'Taking a short break', '少し休憩しています', '正在稍作休息', 'Tomando un descanso', 'Petite pause en cours', 'Mache kurz Pause'],
   ['자료를 찾고 있어요', 'Looking things up', '資料を探しています', '正在查找资料', 'Buscando información', 'Recherche en cours', 'Suche nach Infos'],
   ['글을 가져오고 있어요', 'Fetching a page', 'ページを取得しています', '正在获取网页', 'Obteniendo una página', 'Récupération de la page', 'Lade eine Seite'],
@@ -478,6 +482,25 @@ const activityFor = (tool        , input                         )           => 
 }
 
 const isGathering = (mode      ) => mode === 'search' || mode === 'read'
+
+// 할 일이 없을 때 가끔 들르는 곳. 늘 같은 자세로 앉아 있으면 쉬는 시간이 가장 길어서 지루해진다
+const IDLE_TRIPS                      = [
+  { station: 'library', mode: 'idle', headline: '책장을 둘러보고 있어요', tag: '' },
+  { station: 'archive', mode: 'idle', headline: '서류를 정리하고 있어요', tag: '' },
+  { station: 'workshop', mode: 'idle', headline: '작업대를 정돈하고 있어요', tag: '' },
+  { station: 'meeting', mode: 'idle', headline: '회의 탁자에서 쉬고 있어요', tag: '' },
+]
+
+const isResting = (scene       ) =>
+  scene.mode === 'idle' && (scene.headline === INITIAL.headline || IDLE_TRIPS.some(trip => trip.headline === scene.headline))
+
+// 쉬는 중이면 책상과 다른 곳을 오간다. roll은 0 이상 1 미만이고, 쉬는 중이 아니면 그대로 둔다
+const idleStep = (scene       , roll        )        => {
+  if (!isResting(scene)) return scene
+  if (scene.station !== 'desk') return advance(scene, INITIAL)
+
+  return advance(scene, IDLE_TRIPS[Math.floor(roll * IDLE_TRIPS.length) % IDLE_TRIPS.length] )
+}
 
 const advance = (scene       , next          , patch                 = {})        => {
   const isSame = scene.station === next.station && scene.mode === next.mode && scene.tag === next.tag
@@ -885,7 +908,7 @@ const renderScene = (scene       , locale         = 'ko') => {
   return { source, width, height }
 }
 
-return { INITIAL, LONG_WAIT_LINE, showsLongWait, activityFor, isGathering, advance, logLine, wrapText, renderScene }
+return { INITIAL, LONG_WAIT_LINE, showsLongWait, activityFor, isGathering, IDLE_TRIPS, idleStep, advance, logLine, wrapText, renderScene }
 })()
 const game = (() => {
 // 발사대에서 태양까지 위로 오르는 게임의 규칙. 그림은 game-scene.ts가 그린다.
@@ -1965,8 +1988,10 @@ $('install').addEventListener('click', async () => {
   await installPrompt?.prompt()
 })
 addEventListener('appinstalled', () => { $('app').hidden = true })
-if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) $('app').hidden = true
-if (location.protocol.startsWith('http')) navigator.serviceWorker?.register('sw.js').catch(() => {})
+// Inside another app's frame (such as Claude's own viewer) the page cannot be installed or work offline
+const isFramed = (() => { try { return window.top !== window } catch { return true } })()
+if (isFramed || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) $('app').hidden = true
+if (!isFramed && location.protocol.startsWith('http')) navigator.serviceWorker?.register('sw.js').catch(() => {})
 
 }
 </script>

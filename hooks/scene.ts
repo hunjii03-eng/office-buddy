@@ -93,6 +93,25 @@ export const activityFor = (tool: string, input: Record<string, unknown>): Activ
 
 export const isGathering = (mode: Mode) => mode === 'search' || mode === 'read'
 
+// 할 일이 없을 때 가끔 들르는 곳. 늘 같은 자세로 앉아 있으면 쉬는 시간이 가장 길어서 지루해진다
+export const IDLE_TRIPS: readonly Activity[] = [
+  { station: 'library', mode: 'idle', headline: '책장을 둘러보고 있어요', tag: '' },
+  { station: 'archive', mode: 'idle', headline: '서류를 정리하고 있어요', tag: '' },
+  { station: 'workshop', mode: 'idle', headline: '작업대를 정돈하고 있어요', tag: '' },
+  { station: 'meeting', mode: 'idle', headline: '회의 탁자에서 쉬고 있어요', tag: '' },
+]
+
+const isResting = (scene: Scene) =>
+  scene.mode === 'idle' && (scene.headline === INITIAL.headline || IDLE_TRIPS.some(trip => trip.headline === scene.headline))
+
+// 쉬는 중이면 책상과 다른 곳을 오간다. roll은 0 이상 1 미만이고, 쉬는 중이 아니면 그대로 둔다
+export const idleStep = (scene: Scene, roll: number): Scene => {
+  if (!isResting(scene)) return scene
+  if (scene.station !== 'desk') return advance(scene, INITIAL)
+
+  return advance(scene, IDLE_TRIPS[Math.floor(roll * IDLE_TRIPS.length) % IDLE_TRIPS.length]!)
+}
+
 export const advance = (scene: Scene, next: Activity, patch: Partial<Scene> = {}): Scene => {
   const isSame = scene.station === next.station && scene.mode === next.mode && scene.tag === next.tag
   if (isSame) return { ...scene, headline: next.headline, ...patch }

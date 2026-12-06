@@ -5,7 +5,7 @@ import type { Activity, ChoiceId, Plan, Report, Situation } from '../types'
 import type { Usage } from './access'
 import { dayOf, decideAccess, recordAccess } from './access'
 import { letterOf, NO_SITUATION, OFFLINE, ON_THE_PHONE, outfitFor, situationForError, situationForRefusal, WENT_HOME } from './problems'
-import { activityFor, advance, INITIAL, isGathering, LONG_WAIT_LINE, logLine, renderScene, showsLongWait } from './scene'
+import { activityFor, advance, idleStep, INITIAL, isGathering, LONG_WAIT_LINE, logLine, renderScene, showsLongWait } from './scene'
 import { launch, newGame, steer, stepGame, TICKS_PER_SECOND } from './game'
 import { renderGame, SCENE_HEIGHT, SCENE_WIDTH } from './game-scene'
 import { localeFromSetting, systemLocale, translate, translateLogLine } from './i18n'
@@ -22,6 +22,8 @@ const NETWORK_FAILURE = /\) failed: /
 const CHOICE_COLUMNS = 30
 const CELL_PIXELS = 8
 const LONG_WAIT_MS = 60000
+// 쉬는 동안 이만큼마다 다른 곳에 들렀다가 책상으로 돌아온다
+const IDLE_EVERY_MS = 25000
 
 const NO_REPORT: Report = { status: 'none', answer: '', adLeft: 0 }
 
@@ -201,6 +203,12 @@ const controlOfflineGame = async ($: EngineInterface, control: string) => {
   if (control === 'right') await update($, game, current => steer(current, 1))
 }
 
+// 문제 안내나 게임이 떠 있을 때는 돌아다니지 않는다
+const wander = async ($: EngineInterface) => {
+  if ((await read($, situation)).kind !== 'none') return
+  await update($, scene, current => idleStep(current, Math.random()))
+}
+
 const leaveOffline = async ($: EngineInterface) => {
   const back = beforeOffline
   beforeOffline = NO_SITUATION
@@ -250,6 +258,7 @@ export const register: Register = (on, options) => {
     })
     $.clock.every(PROBE_EVERY_MS, () => void checkConnection($))
     $.clock.every(GAME_TICK_MS, () => void stepOfflineGame($))
+    $.clock.every(IDLE_EVERY_MS, () => void wander($))
 
     return next(e)
   })

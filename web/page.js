@@ -333,5 +333,7 @@ $('install').addEventListener('click', async () => {
   await installPrompt?.prompt()
 })
 addEventListener('appinstalled', () => { $('app').hidden = true })
-if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) $('app').hidden = true
-if (location.protocol.startsWith('http')) navigator.serviceWorker?.register('sw.js').catch(() => {})
+// Inside another app's frame (such as Claude's own viewer) the page cannot be installed or work offline
+const isFramed = (() => { try { return window.top !== window } catch { return true } })()
+if (isFramed || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) $('app').hidden = true
+if (!isFramed && location.protocol.startsWith('http')) navigator.serviceWorker?.register('sw.js').catch(() => {})

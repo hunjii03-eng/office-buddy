@@ -162,3 +162,18 @@ describe('게임 입력', () => {
     await ui.unmount()
   })
 })
+
+describe('쉬는 동안 돌아다니기', () => {
+  test('할 일이 없으면 잠시 뒤 다른 곳에 가 있고, 게임 중에는 움직이지 않는다', SLOW_PC, async ($: any, on: any) => {
+    let answer: unknown = REACHED
+    const { clock, ui } = await started($, on, () => answer)
+    const said = async () => ((await ui.find({ type: 'Svg' })) as any).props.alt as string
+    const first = await said()
+    await clock.advance(25100)
+    expect(await said() !== first).toBe(true)
+    answer = NO_NETWORK
+    await clock.advance(PROBE_MS)
+    expect(await hasGame(ui)).toBe(true)
+    await ui.unmount()
+  })
+})
