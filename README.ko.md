@@ -7,6 +7,8 @@
 
 **[브라우저에서 바로 해 보기](https://hunjii03-eng.github.io/office-buddy/?lang=ko)** (설치 없음). 휴대폰에서는 홈 화면에 추가해 인터넷 없이도 할 수 있습니다.
 
+**써 보셨나요? [의견 남기기](https://github.com/hunjii03-eng/office-buddy/issues/new?title=%EC%9D%98%EA%B2%AC%3A%20&body=%EC%96%B4%EB%94%94%EC%84%9C%20%EC%8D%A8%20%EB%B4%A4%EB%82%98%EC%9A%94%3F%20(Claude%20%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1%20%EC%95%B1%20%2F%20%ED%84%B0%EB%AF%B8%EB%84%90%20%2F%20%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80%20%EC%B2%B4%ED%97%98%ED%8C%90%20%2F%20%ED%9C%B4%EB%8C%80%ED%8F%B0)%0A%0A%EC%A2%8B%EC%95%98%EB%8D%98%20%EC%A0%90%3A%0A%0A%ED%97%B7%EA%B0%88%EB%A0%B8%EA%B1%B0%EB%82%98%20%EB%B6%88%ED%8E%B8%ED%96%88%EA%B1%B0%EB%82%98%20%EC%95%88%20%EB%90%9C%20%EC%A0%90%3A%0A).** "안 되더라" 한 줄도 큰 도움이 됩니다. 글을 남기려면 GitHub 계정이 필요합니다.
+
 <a href="https://hunjii03-eng.github.io/office-buddy/?lang=ko"><img src="docs/short-ko.gif" width="400" alt="사무실 캐릭터가 일하다가 인터넷이 끊기자 로켓을 타고 태양까지 간다"></a>
 
 <sub>예시 작업으로 만든 화면이고, 게임 장면은 빠르게 돌린 것입니다. <a href="docs/short-ko.mp4">영상 (10초)</a></sub>
@@ -95,6 +97,10 @@ claude plugin uninstall office-buddy@office-buddy
 ```bash
 claude plugin test .
 ```
+
+## 의견
+
+좋은 점이든 불편한 점이든 [의견을 남겨 주세요](https://github.com/hunjii03-eng/office-buddy/issues/new?title=%EC%9D%98%EA%B2%AC%3A%20&body=%EC%96%B4%EB%94%94%EC%84%9C%20%EC%8D%A8%20%EB%B4%A4%EB%82%98%EC%9A%94%3F%20(Claude%20%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1%20%EC%95%B1%20%2F%20%ED%84%B0%EB%AF%B8%EB%84%90%20%2F%20%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80%20%EC%B2%B4%ED%97%98%ED%8C%90%20%2F%20%ED%9C%B4%EB%8C%80%ED%8F%B0)%0A%0A%EC%A2%8B%EC%95%98%EB%8D%98%20%EC%A0%90%3A%0A%0A%ED%97%B7%EA%B0%88%EB%A0%B8%EA%B1%B0%EB%82%98%20%EB%B6%88%ED%8E%B8%ED%96%88%EA%B1%B0%EB%82%98%20%EC%95%88%20%EB%90%9C%20%EC%A0%90%3A%0A). 오류라면 어디서 썼는지(데스크톱 앱, 터미널, 브라우저 체험판, 휴대폰)와 무엇이 보였는지 적어 주시면 고치기 쉽습니다.
 
 ## 라이선스
 

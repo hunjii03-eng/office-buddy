@@ -7,6 +7,8 @@ The rest of the time, it shows what Claude Code is doing as a character in a sma
 
 **[Play it in your browser](https://hunjii03-eng.github.io/office-buddy/)**, with nothing to install. On a phone, you can add it to the home screen and play offline.
 
+**Tried it? [Tell me what you think](https://github.com/hunjii03-eng/office-buddy/issues/new?title=Feedback%3A%20&body=Where%20did%20you%20try%20it%3F%20(Claude%20desktop%20app%20%2F%20terminal%20%2F%20browser%20demo%20%2F%20phone)%0A%0AWhat%20did%20you%20like%3F%0A%0AWhat%20was%20confusing%2C%20annoying%20or%20broken%3F%0A).** One line is enough, even "it didn't work for me". You need a GitHub account to post.
+
 <a href="https://hunjii03-eng.github.io/office-buddy/"><img src="docs/short-en.gif" width="400" alt="The office character is at work, the internet drops, and it flies a rocket to the sun"></a>
 
 <sub>Shown with a sample task. The game part is sped up. <a href="docs/short-en.mp4">Video (10 seconds)</a></sub>
@@ -101,6 +103,10 @@ The character wears a suit for Opus, a hoodie for Sonnet and plain clothes for o
 ```bash
 claude plugin test .
 ```
+
+## Feedback
+
+Any note helps, good or bad: [open a feedback issue](https://github.com/hunjii03-eng/office-buddy/issues/new?title=Feedback%3A%20&body=Where%20did%20you%20try%20it%3F%20(Claude%20desktop%20app%20%2F%20terminal%20%2F%20browser%20demo%20%2F%20phone)%0A%0AWhat%20did%20you%20like%3F%0A%0AWhat%20was%20confusing%2C%20annoying%20or%20broken%3F%0A). Bugs are easier to fix with where you used it (desktop app, terminal, browser demo or phone) and what you saw.
 
 ## License
 
