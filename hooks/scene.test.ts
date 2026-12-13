@@ -120,3 +120,14 @@ describe('할 일이 없으면 잔다', () => {
     expect(renderScene({ ...fallAsleep(INITIAL), isTakingLong: true }).source.includes('잠시만 더 기다려주세요')).toBe(false)
   })
 })
+
+describe('생각하는 동안', () => {
+  test('생각 구름과 깜빡이는 점이 보이고, 일을 시작하면 사라진다', async () => {
+    const thinking = advance(INITIAL, { station: 'desk', mode: 'think', headline: '다음 할 일을 정리하고 있어요', tag: '' })
+    const { source } = renderScene(thinking)
+    const [moving, still] = source.split('<g class="office-still" display="none">') as [string, string]
+    expect((moving.match(/r="2" fill="#191919"><animate/g) ?? []).length).toBe(3)
+    expect((still.match(/r="2" fill="#191919"/g) ?? []).length).toBe(3)
+    expect(renderScene(advance(thinking, activityFor('Read', { file_path: 'a.ts' }))).source.includes('r="2" fill="#191919"><animate')).toBe(false)
+  })
+})

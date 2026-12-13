@@ -5,6 +5,9 @@ import { renderGame } from './game-scene'
 import type { Game, Kind, Obstacle } from './game'
 import { letterOf, outfitFor, situationForError } from './problems'
 
+// 수천 판을 돌리는 테스트는 바쁜 PC에서 기본 제한 5초를 넘길 수 있다
+const SLOW_PC = { timeoutMs: 30000 }
+
 const flying = (patch: Partial<Game> = {}): Game => ({ ...newGame(1), status: 'flying', untilSpawn: 1e9, ...patch })
 const obstacle = (kind: Kind, x: number, y: number, drift = 0): Obstacle => ({ kind, x, y, drift })
 const run = (game: Game, ticks: number) => {
@@ -103,7 +106,7 @@ describe('게임', () => {
     expect(kindsAt(500)).toEqual(['asteroid', 'flare'])
   })
 
-  test('실제 비행에서 우주에 들어서면 새와 비행기가 화면에 없고, UFO는 우주 전에 나오지 않는다', async () => {
+  test('실제 비행에서 우주에 들어서면 새와 비행기가 화면에 없고, UFO는 우주 전에 나오지 않는다', SLOW_PC, async () => {
     for (const seed of [1, 2, 3, 42, 1234]) {
       let game = launch(newGame(seed))
       while (game.score < ZONE_STARTS.planets) {
@@ -214,7 +217,7 @@ describe('게임', () => {
     expect(new Set(xs).size > 20).toBe(true)
   })
 
-  test('고도가 오를수록 둘씩 내려오는 일이 많아지고 항상 지나갈 틈이 있다', async () => {
+  test('고도가 오를수록 둘씩 내려오는 일이 많아지고 항상 지나갈 틈이 있다', SLOW_PC, async () => {
     const pairShare = (score: number) => {
       const rows = spawnsAt(score, 21, 20000)
 
@@ -231,7 +234,7 @@ describe('게임', () => {
     }
   })
 
-  test('같은 시드면 같은 판이 나온다', async () => {
+  test('같은 시드면 같은 판이 나온다', SLOW_PC, async () => {
     expect(playAhead(7).ticks).toBe(playAhead(7).ticks)
   })
 
