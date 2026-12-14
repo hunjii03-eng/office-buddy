@@ -131,3 +131,17 @@ describe('생각하는 동안', () => {
     expect(renderScene(advance(thinking, activityFor('Read', { file_path: 'a.ts' }))).source.includes('r="2" fill="#191919"><animate')).toBe(false)
   })
 })
+
+describe('책상에서 쉬는 동안', () => {
+  test('둘러보고 기지개를 켜며, 일하거나 잘 때는 하지 않는다', async () => {
+    const loops = (source: string) => (source.split('<g class="office-still"')[0]!.match(/dur="12s"/g) ?? []).length
+    // 팔 둘의 x2와 y2, 그리고 눈
+    expect(loops(renderScene(INITIAL).source)).toBe(5)
+    for (const busy of [advance(INITIAL, activityFor('Read', { file_path: 'a.ts' })), fallAsleep(INITIAL)]) expect(loops(renderScene(busy).source)).toBe(0)
+  })
+
+  test('자리로 걸어 돌아온 다음에 시작한다', async () => {
+    const back = advance(advance(INITIAL, activityFor('Bash', { command: 'npm test' })), INITIAL)
+    expect(/dur="12s" begin="0s"/.test(renderScene(back).source.split('<g class="office-still"')[0]!)).toBe(false)
+  })
+})

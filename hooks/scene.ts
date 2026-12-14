@@ -310,7 +310,20 @@ const LOOKS: Record<Outfit, { legs: string; shoes: string; body: string; extra: 
   },
 }
 
-const figure = (x: number, y: number, outfit: Outfit, look: number, legA: string, legB: string, moves: string, held = '', hasCase = false) => {
+// 쉬는 동안 되풀이하는 동작: 가만히 있다가 좌우를 둘러보고, 기지개를 켠 뒤 제자리로 돌아온다
+const REST_SECONDS = 12
+const restLoop = (attribute: string, times: string, values: string, begin: number) =>
+  `<animate attributeName="${attribute}" values="${values}" keyTimes="${times}" dur="${REST_SECONDS}s" begin="${begin}s" repeatCount="indefinite"/>`
+const LOOK_AROUND = { times: '0;0.2;0.24;0.36;0.4;0.52;0.56;1', values: '0 0;0 0;-3 0;-3 0;3 0;3 0;0 0;0 0' }
+const STRETCH_TIMES = '0;0.64;0.7;0.82;0.88;1'
+
+// 팔은 평소 몸 뒤에 숨어 있다가 기지개를 켤 때만 머리 위로 올라온다
+const stretchingArms = (color: string, begin: number) => [-1, 1].map(side =>
+  `<line x1="${side * 8}" y1="-27" x2="${side * 7}" y2="-22" stroke="${color}" stroke-width="4.4" stroke-linecap="round">${
+    restLoop('x2', STRETCH_TIMES, [7, 7, 17, 17, 7, 7].map(n => n * side).join(';'), begin)}${
+    restLoop('y2', STRETCH_TIMES, '-22;-22;-52;-52;-22;-22', begin)}</line>`).join('')
+
+const figure = (x: number, y: number, outfit: Outfit, look: number, legA: string, legB: string, moves: string, held = '', hasCase = false, restsFrom?: number) => {
   const style = LOOKS[outfit]
   const briefcase = hasCase ? `<rect x="11" y="-17" width="12" height="9" rx="1.5" fill="#191919"/><path d="M14.5 -17v-2h5v2" fill="none" stroke="#191919" stroke-width="1.2"/>` : ''
 
@@ -323,6 +336,7 @@ const figure = (x: number, y: number, outfit: Outfit, look: number, legA: string
       ${line([4, -12], [4, -2], style.legs, 4.4, '', legB)}
       <ellipse cx="-4.5" cy="0" rx="3.6" ry="2" fill="${style.shoes}" stroke="#8e8e96" stroke-width="0.5"/>
       <ellipse cx="4.5" cy="0" rx="3.6" ry="2" fill="${style.shoes}" stroke="#8e8e96" stroke-width="0.5"/>
+      ${restsFrom === undefined ? '' : stretchingArms(style.legs, restsFrom)}
       <rect x="-10.5" y="-33" width="21" height="24" rx="9" fill="url(#${style.body})"/>
       ${style.extra}
       ${briefcase}
@@ -330,7 +344,7 @@ const figure = (x: number, y: number, outfit: Outfit, look: number, legA: string
       <circle cx="0" cy="-43" r="11" fill="url(#head)"/>
       ${style.head}
       <g fill="${INK}"><circle cx="${look * 2 - 3.4}" cy="-43" r="1.4"/><circle cx="${look * 2 + 3.4}" cy="-43" r="1.4"/>
-        <animate attributeName="opacity" values="1;1;0;1" keyTimes="0;0.93;0.96;1" dur="3.6s" repeatCount="indefinite"/></g>
+        <animate attributeName="opacity" values="1;1;0;1" keyTimes="0;0.93;0.96;1" dur="3.6s" repeatCount="indefinite"/>${restsFrom === undefined ? '' : `<animateTransform attributeName="transform" type="translate" values="${LOOK_AROUND.values}" keyTimes="${LOOK_AROUND.times}" dur="${REST_SECONDS}s" begin="${restsFrom}s" repeatCount="indefinite"/>`}</g>
     </g>
   </g>`
 }
@@ -376,7 +390,7 @@ const character = (scene: Scene) => {
       : `<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.2;0 0" dur="2s" repeatCount="indefinite"/>`
   const held = scene.isCarrying ? `<rect x="-6" y="-27" width="15" height="11" rx="2" fill="#fff"/>` : ''
   const hasCase = scene.outfit === 'suit' && !scene.isCarrying && scene.station !== 'desk' && scene.mode !== 'report'
-  const drawn = figure(0, 0, scene.outfit, SPOTS[scene.station].face, swing(20, -4), swing(-20, 4), moves, held, hasCase)
+  const drawn = figure(0, 0, scene.outfit, SPOTS[scene.station].face, swing(20, -4), swing(-20, 4), moves, held, hasCase, scene.mode === 'idle' ? walk.seconds : undefined)
   // 퇴근하면 문까지, 잘 때는 침대 옆까지 걸어가서 사라진다
   const leaves = scene.mode === 'home' || scene.mode === 'sleep' ? `<set attributeName="opacity" to="0" begin="${walk.seconds}s" fill="freeze"/>` : ''
 

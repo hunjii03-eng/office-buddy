@@ -1,6 +1,6 @@
 {
   "name": "office-buddy",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Shows what Claude is doing as a character in a little office, who hands in the answer as a report",
   "author": { "name": "Jaehyun Kim" },
   "license": "MIT",
