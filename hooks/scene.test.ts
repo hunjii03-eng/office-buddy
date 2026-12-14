@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { activityFor, advance, fallAsleep, INITIAL, renderScene, SLEEPING } from './scene'
+import { activityFor, advance, fallAsleep, INITIAL, presenceOf, renderScene, SLEEPING } from './scene'
 
 describe('activityFor', () => {
   test('웹 검색은 도서관으로 간다', async () => {
@@ -143,5 +143,22 @@ describe('책상에서 쉬는 동안', () => {
   test('자리로 걸어 돌아온 다음에 시작한다', async () => {
     const back = advance(advance(INITIAL, activityFor('Bash', { command: 'npm test' })), INITIAL)
     expect(/dur="12s" begin="0s"/.test(renderScene(back).source.split('<g class="office-still"')[0]!)).toBe(false)
+  })
+})
+
+describe('상태 표시', () => {
+  test('쉬면 온라인, 일하면 작업 중, 자면 자리 비움, 퇴근하면 오프라인이다', async () => {
+    for (const mode of ['idle', 'ask', 'report', 'error'] as const) expect(presenceOf({ mode })).toBe('online')
+    for (const mode of ['think', 'search', 'read', 'edit', 'run', 'delegate', 'write'] as const) expect(presenceOf({ mode })).toBe('busy')
+    expect(presenceOf({ mode: 'sleep' })).toBe('away')
+    for (const mode of ['home', 'phone'] as const) expect(presenceOf({ mode })).toBe('offline')
+  })
+
+  test('이름표가 고른 언어로 움직이는 그림과 멈춘 그림에 모두 보인다', async () => {
+    const asleep = fallAsleep(INITIAL)
+    for (const [scene, ko, en] of [[INITIAL, '온라인', 'Online'], [asleep, '자리 비움', 'Away'], [{ ...INITIAL, mode: 'write' as const }, '작업 중', 'Busy'], [{ ...INITIAL, station: 'door' as const, mode: 'home' as const }, '오프라인', 'Offline']] as const) {
+      expect(renderScene(scene).source.split(`>${ko}</text>`).length).toBe(3)
+      expect(renderScene(scene, 'en').source.split(`>${en}</text>`).length).toBe(3)
+    }
   })
 })

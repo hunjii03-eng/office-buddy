@@ -5,7 +5,7 @@ import type { Activity, ChoiceId, Plan, Report, Situation } from '../types'
 import type { Usage } from './access'
 import { dayOf, decideAccess, recordAccess } from './access'
 import { letterOf, NO_SITUATION, OFFLINE, ON_THE_PHONE, outfitFor, situationForError, situationForRefusal, WENT_HOME } from './problems'
-import { activityFor, advance, fallAsleep, INITIAL, isGathering, isResting, LONG_WAIT_LINE, logLine, renderScene, showsLongWait } from './scene'
+import { activityFor, advance, fallAsleep, INITIAL, isGathering, isResting, LONG_WAIT_LINE, logLine, presenceLabel, presenceOf, renderScene, showsLongWait } from './scene'
 import { launch, newGame, steer, stepGame, TICKS_PER_SECOND } from './game'
 import { renderGame, SCENE_HEIGHT, SCENE_WIDTH } from './game-scene'
 import { localeFromSetting, systemLocale, translate, translateLogLine } from './i18n'
@@ -507,6 +507,7 @@ export const register: Register = (on, options) => {
 
       return (
         <Box flexDirection="column" gap={1}>
+          <Text dimColor>● {tr(presenceLabel(isOfflineDemo ? presenceOf(current) : 'offline'))}</Text>
           <Text bold>{tr(trouble.title)}</Text>
           <Text dimColor>{tr(trouble.detail)}</Text>
           <Svg source={drawn.source} alt={tr(`우주선 게임: 고도 ${flight.score}`)} width={width} height={Math.round((width * SCENE_HEIGHT) / SCENE_WIDTH)} />
@@ -539,6 +540,7 @@ export const register: Register = (on, options) => {
     if (e.surface === 'terminal') {
       return (
         <Box flexDirection="column">
+          <Text dimColor>● {tr(presenceLabel(trouble.kind === 'offline' && !isOfflineDemo ? 'offline' : presenceOf(current)))}</Text>
           <Text bold>A: {tr(current.headline)}</Text>
           {showsLongWait(current) && <Text>{tr(LONG_WAIT_LINE)}</Text>}
           {(current.say || current.tag) !== '' && <Text dimColor>{tr(current.say) || current.tag}</Text>}
@@ -558,7 +560,7 @@ export const register: Register = (on, options) => {
     return (
       <Box flexDirection="column" gap={1}>
         <Box flexDirection="row" gap={2} alignItems="center">
-          <Svg source={drawn.source} alt={tr(`캐릭터 A: ${tr(current.headline)}`)} width={Math.round(drawn.width * fit)} height={Math.round(drawn.height * fit)} isInteractive />
+          <Svg source={drawn.source} alt={`${tr(`캐릭터 A: ${tr(current.headline)}`)} (${tr(presenceLabel(presenceOf(current)))})`} width={Math.round(drawn.width * fit)} height={Math.round(drawn.height * fit)} isInteractive />
           {choices}
         </Box>
         {current.mode === 'sleep' && Client !== undefined && (

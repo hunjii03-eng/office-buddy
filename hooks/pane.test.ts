@@ -18,7 +18,7 @@ describe('패널의 언어', () => {
   test('언어를 영어로 정하면 사무실과 명령 응답이 영어로 나온다', { options: { language: 'en' } }, async $ => {
     const ui = await $.ui.mount({ plugin: 'office-buddy', surface: 'desktop', ...(PANE as object) } as never)
     const drawn = (await ui.find({ type: 'Svg' })) as unknown as { props: { source: string; alt: string } }
-    expect(drawn.props.alt).toBe('Character A: Taking a short break')
+    expect(drawn.props.alt).toBe('Character A: Taking a short break (Online)')
     expect(drawn.props.source.includes('Taking a short break')).toBe(true)
     expect(HANGUL.test(drawn.props.source)).toBe(false)
     const answer = (await $.command.run({ command: 'office-demo', args: 'unknown' } as never)) as { text?: string }
@@ -48,7 +48,9 @@ describe('패널의 언어', () => {
 
   test('터미널 화면도 고른 언어로 나온다', { options: { language: 'de' } }, async $ => {
     const ui = await $.ui.mount({ plugin: 'office-buddy', surface: 'terminal', ...(PANE as object) } as never)
-    expect(textsOf(await ui.find({ type: 'Text' })).includes('Mache kurz Pause')).toBe(true)
+    const texts = textsOf(await ui.findAll({ type: 'Text' } as never))
+    expect(texts.includes('Online')).toBe(true)
+    expect(texts.includes('Mache kurz Pause')).toBe(true)
     await ui.unmount()
   })
 

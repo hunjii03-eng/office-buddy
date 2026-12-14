@@ -40,6 +40,29 @@ export const INITIAL: Scene = {
 export const LONG_WAIT_LINE = '잠시만 더 기다려주세요'
 const NOT_WORKING: readonly Mode[] = ['idle', 'ask', 'report', 'error', 'home', 'phone', 'sleep']
 
+export type Presence = 'online' | 'busy' | 'away' | 'offline'
+
+// 색만으로 구분하지 않도록 상태마다 점 안의 무늬도 다르다
+const PRESENCE: Record<Presence, { label: string; color: string; glyph: string }> = {
+  online: { label: '온라인', color: '#3f9142', glyph: '<path d="M-2 0.1L-0.6 1.6L2.1 -1.5" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>' },
+  busy: { label: '작업 중', color: '#c4314b', glyph: '' },
+  away: { label: '자리 비움', color: '#e0a100', glyph: '<path d="M0 -2.2V0.3L1.7 1.4" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>' },
+  offline: { label: '오프라인', color: '#8b8b93', glyph: '<circle r="2.4" fill="#fff"/>' },
+}
+
+// 일하는 동안은 작업 중, 자면 자리 비움, 퇴근하면 오프라인, 나머지는 바로 말을 걸 수 있는 온라인이다
+export const presenceOf = ({ mode }: Pick<Scene, 'mode'>): Presence => {
+  if (mode === 'sleep') return 'away'
+  if (mode === 'home' || mode === 'phone') return 'offline'
+
+  return NOT_WORKING.includes(mode) ? 'online' : 'busy'
+}
+
+export const presenceLabel = (presence: Presence) => PRESENCE[presence].label
+
+export const presenceDot = (presence: Presence) =>
+  `<circle r="6" fill="#fff"/><circle r="4.6" fill="${PRESENCE[presence].color}"/>${PRESENCE[presence].glyph}`
+
 // 사용자의 답을 기다리거나 일이 끝난 뒤에는 기다려 달라고 하지 않는다
 export const showsLongWait = (scene: Scene) => scene.isTakingLong && !NOT_WORKING.includes(scene.mode)
 
@@ -153,6 +176,16 @@ const clip = (text: string, max: number) => {
   return `${kept}…`
 }
 
+// 오른쪽 끝을 원점으로 그리는 상태 이름표
+export const presencePill = (presence: Presence, locale: Locale) => {
+  const label = translate(locale, PRESENCE[presence].label)
+  const w = 34 + textWidth(label) * 12
+
+  return `<rect x="${-w}" y="0" width="${w}" height="26" rx="13" fill="#f4f4f6"/>
+  <g transform="translate(${-w + 14} 13)">${presenceDot(presence)}</g>
+  <text x="${-w + 24}" y="17.2" font-size="12" font-weight="600" fill="${INK}">${escapeXml(label)}</text>`
+}
+
 const iso = (x: number, y: number, z = 0): Point => [320 + (x - y) * U, 140 + ((x + y) * U) / 2 - z * U]
 
 const points = (list: Point[]) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
@@ -236,7 +269,7 @@ const bed = () =>
   face([iso(1.5, 1.65, 0.5), iso(1.95, 1.65, 0.5), iso(1.95, 1.65, 0.62), iso(1.5, 1.65, 0.62)], '#bdbdc4', 1)
 
 // 침대에 누운 A: 베개 위의 머리, 덮은 이불, 천천히 떠오르는 z
-const sleeper = () => {
+const sleeper = (mark: string) => {
   const [hx, hy] = iso(0.62, 0.9, 0.86)
   const blanket = face([iso(0.95, 0.15, 0.74), iso(1.97, 0.15, 0.7), iso(1.97, 1.67, 0.7), iso(0.95, 1.67, 0.74)], '#c8c8ce', 2) +
     face([iso(0.95, 1.67, 0.4), iso(1.97, 1.67, 0.4), iso(1.97, 1.67, 0.7), iso(0.95, 1.67, 0.74)], '#b4b4bb', 2) +
@@ -252,6 +285,7 @@ const sleeper = () => {
     <path d="M${hx - 9} ${hy - 1}a9 9 0 0 1 14 -7q-6 1 -14 7z" fill="#55555c"/>
     <path d="M${hx - 4} ${hy + 2}q2 1.6 4 0M${hx + 2} ${hy + 3.5}q2 1.6 4 0" fill="none" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>
     ${blanket}
+    <g class="office-dot" transform="translate(${hx - 9} ${hy + 7}) scale(0.8)">${mark}</g>
   </g>${zs}`
 }
 
@@ -323,7 +357,7 @@ const stretchingArms = (color: string, begin: number) => [-1, 1].map(side =>
     restLoop('x2', STRETCH_TIMES, [7, 7, 17, 17, 7, 7].map(n => n * side).join(';'), begin)}${
     restLoop('y2', STRETCH_TIMES, '-22;-22;-52;-52;-22;-22', begin)}</line>`).join('')
 
-const figure = (x: number, y: number, outfit: Outfit, look: number, legA: string, legB: string, moves: string, held = '', hasCase = false, restsFrom?: number) => {
+const figure = (x: number, y: number, outfit: Outfit, look: number, legA: string, legB: string, moves: string, held = '', hasCase = false, restsFrom?: number, mark = '') => {
   const style = LOOKS[outfit]
   const briefcase = hasCase ? `<rect x="11" y="-17" width="12" height="9" rx="1.5" fill="#191919"/><path d="M14.5 -17v-2h5v2" fill="none" stroke="#191919" stroke-width="1.2"/>` : ''
 
@@ -345,6 +379,7 @@ const figure = (x: number, y: number, outfit: Outfit, look: number, legA: string
       ${style.head}
       <g fill="${INK}"><circle cx="${look * 2 - 3.4}" cy="-43" r="1.4"/><circle cx="${look * 2 + 3.4}" cy="-43" r="1.4"/>
         <animate attributeName="opacity" values="1;1;0;1" keyTimes="0;0.93;0.96;1" dur="3.6s" repeatCount="indefinite"/>${restsFrom === undefined ? '' : `<animateTransform attributeName="transform" type="translate" values="${LOOK_AROUND.values}" keyTimes="${LOOK_AROUND.times}" dur="${REST_SECONDS}s" begin="${restsFrom}s" repeatCount="indefinite"/>`}</g>
+      ${mark === '' ? '' : `<g class="office-dot" transform="translate(-10.5 -35) scale(0.8)">${mark}</g>`}
     </g>
   </g>`
 }
@@ -390,7 +425,7 @@ const character = (scene: Scene) => {
       : `<animateTransform attributeName="transform" type="translate" values="0 0;0 -1.2;0 0" dur="2s" repeatCount="indefinite"/>`
   const held = scene.isCarrying ? `<rect x="-6" y="-27" width="15" height="11" rx="2" fill="#fff"/>` : ''
   const hasCase = scene.outfit === 'suit' && !scene.isCarrying && scene.station !== 'desk' && scene.mode !== 'report'
-  const drawn = figure(0, 0, scene.outfit, SPOTS[scene.station].face, swing(20, -4), swing(-20, 4), moves, held, hasCase, scene.mode === 'idle' ? walk.seconds : undefined)
+  const drawn = figure(0, 0, scene.outfit, SPOTS[scene.station].face, swing(20, -4), swing(-20, 4), moves, held, hasCase, scene.mode === 'idle' ? walk.seconds : undefined, presenceDot(presenceOf(scene)))
   // 퇴근하면 문까지, 잘 때는 침대 옆까지 걸어가서 사라진다
   const leaves = scene.mode === 'home' || scene.mode === 'sleep' ? `<set attributeName="opacity" to="0" begin="${walk.seconds}s" fill="freeze"/>` : ''
 
@@ -474,7 +509,7 @@ const overlays: Record<Mode, (x: number, y: number, begin: number, locale: Local
     </g>`,
   error: (x, y, begin) => badge(x - 28, y - 30, '!', begin),
   home: () => '',
-  sleep: () => sleeper(),
+  sleep: () => sleeper(presenceDot('away')),
   phone: (x, y) => `
     <rect x="${x + 11}" y="${y - 52}" width="6" height="14" rx="2" fill="${INK}"/>
     ${[0, 1].map(i => `<path d="M${x + 21 + i * 5} ${y - 52}q4 7 0 14" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round">${pulse('1s', `${i * 0.2}s`)}</path>`).join('')}`,
@@ -535,7 +570,8 @@ const layers = (scene: Scene, locale: Locale, isStill: boolean) => {
   ${desk(scene)}
   ${isStill && (scene.mode === 'home' || scene.mode === 'sleep') ? '' : character(scene)}
   ${after(seconds, overlays[scene.mode](x, y, seconds, locale))}
-  ${after(seconds, bubble(scene, x, y, isCompact, locale))}`
+  ${after(seconds, bubble(scene, x, y, isCompact, locale))}
+  <g transform="${isCompact ? 'translate(399 201) scale(0.62)' : 'translate(628 14)'}"><g class="office-presence">${presencePill(presenceOf(scene), locale)}</g></g>`
 
   return isStill ? stillOf(body) : body
 }

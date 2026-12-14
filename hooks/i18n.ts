@@ -8,6 +8,10 @@ const FALLBACK: Locale = 'en'
 // [ko, en, ja, zh, es, fr, de]
 const ROWS: readonly (readonly [string, string, string, string, string, string, string])[] = [
   // 사무실
+  ['온라인', 'Online', 'オンライン', '在线', 'En línea', 'En ligne', 'Online'],
+  ['작업 중', 'Busy', '作業中', '忙碌', 'Ocupado', 'Occupé', 'Beschäftigt'],
+  ['자리 비움', 'Away', '退席中', '离开', 'Ausente', 'Absent', 'Abwesend'],
+  ['오프라인', 'Offline', 'オフライン', '离线', 'Sin conexión', 'Hors ligne', 'Offline'],
   ['잠시만 더 기다려주세요', 'Just a moment longer', 'もう少しお待ちください', '请再稍等一下', 'Espera un poco más', 'Encore un instant', 'Bitte noch kurz warten'],
   ['자는 동안 우주선 게임 하기', 'Play the rocket game while it sleeps', '寝ている間にロケットゲームで遊ぶ', '趁它睡觉玩火箭游戏', 'Jugar al cohete mientras duerme', 'Jouer à la fusée pendant la sieste', 'Raketenspiel spielen, solange es schläft'],
   ['게임 그만하기', 'Stop playing', 'ゲームをやめる', '不玩了', 'Dejar de jugar', 'Arrêter de jouer', 'Spiel beenden'],
