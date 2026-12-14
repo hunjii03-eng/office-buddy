@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grok Office</title>
+<style>
+  :root { --bg: #ffffff; --ink: #191919; --sub: #8b8b93; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font-family: system-ui, "Malgun Gothic", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; }
+  #office svg { display: block; width: 100%; height: auto; }
+  #status { margin: 8px 0 4px; font-weight: 600; }
+  #offline { color: var(--sub); font-size: 14px; }
+  #play, #game button { font: inherit; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #f4f4f6; color: var(--ink); font-weight: 600; cursor: pointer; }
+  #play, #launch { background: var(--ink) !important; color: #fff !important; }
+  #game { text-align: center; }
+  #sky svg { display: block; width: min(100%, 420px); height: auto; margin: 0 auto; border-radius: 16px; }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0; }
+  .row button { flex: 1 1 0; max-width: 160px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  button:focus-visible { outline: 3px solid #8b8b93; outline-offset: 2px; }
+  ul { margin: 0; padding: 0; list-style: none; color: var(--sub); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <div id="office"></div>
+  <p id="status" aria-live="polite"></p>
+  <p><button id="play" hidden></button></p>
+  <section id="game" hidden>
+    <div id="sky"></div>
+    <div class="row"><button id="left"></button><button id="launch"></button><button id="right"></button></div>
+    <div class="row"><button id="stop"></button></div>
+  </section>
+  <p id="offline" hidden></p>
+  <ul id="log"></ul>
+</main>
+<script>
+/* GAME */
+</script>
+<script>
+  // 자는 동안 누르면 브라우저 안에서 우주선 게임을 한다. 새 일이 오면 닫는다
+  const ui = {}
+  for (const id of ['office', 'play', 'game', 'sky', 'left', 'launch', 'right', 'stop']) ui[id] = document.getElementById(id)
+  const canPlay = typeof officeGame === 'object'
+  let words = {}
+  let locale = 'en'
+  let flight
+  let isPlaying = false
+  let held = 0
+  let owed = 0
+  let last = 0
+  const recall = () => { try { return Number(localStorage.getItem('office-best')) || 0 } catch { return 0 } }
+  const remember = best => { try { localStorage.setItem('office-best', String(best)) } catch {} }
+  const draw = () => { ui.sky.innerHTML = officeGame.renderGame(flight, locale).source }
+  const tick = now => {
+    if (!isPlaying) return
+    owed = Math.min(owed + ((now - last) / 1000) * officeGame.TICKS_PER_SECOND, 6)
+    last = now
+    const before = flight.status
+    while (owed >= 1) {
+      if (held !== 0 && flight.steerTicks < 2) flight = officeGame.steer(flight, held, 100000)
+      flight = officeGame.stepGame(flight)
+      owed -= 1
+    }
+    if (before === 'flying' && flight.status !== 'flying') { held = 0; remember(flight.best) }
+    if (flight.status === 'flying' || flight.restTicks < 70) draw()
+    requestAnimationFrame(tick)
+  }
+  const fire = () => {
+    if (!isPlaying || flight.status === 'flying') return
+    flight = officeGame.launch(flight)
+    held = 0
+    draw()
+  }
+  const press = side => { if (isPlaying && flight.status === 'flying') { held = side; flight = officeGame.steer(officeGame.stopSteering(flight), side, 100000) } }
+  const release = () => { held = 0; if (flight) flight = officeGame.stopSteering(flight) }
+  const startGame = () => {
+    isPlaying = true
+    flight = officeGame.newGame(Date.now(), recall())
+    owed = 0
+    last = performance.now()
+    ui.office.hidden = true
+    ui.play.hidden = true
+    ui.game.hidden = false
+    draw()
+    ui.launch.focus()
+    requestAnimationFrame(tick)
+  }
+  const stopGame = () => {
+    if (!isPlaying) return
+    isPlaying = false
+    release()
+    ui.game.hidden = true
+    ui.office.hidden = false
+  }
+  ui.play.addEventListener('click', startGame)
+  ui.stop.addEventListener('click', () => { stopGame(); ui.play.hidden = !canPlay; ui.play.focus() })
+  ui.launch.addEventListener('click', fire)
+  ui.sky.addEventListener('click', fire)
+  for (const [id, side] of [['left', -1], ['right', 1]]) {
+    ui[id].addEventListener('pointerdown', event => { event.preventDefault(); ui[id].setPointerCapture?.(event.pointerId); press(side) })
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) ui[id].addEventListener(name, release)
+    ui[id].addEventListener('click', event => { if (event.detail === 0 && isPlaying) flight = officeGame.steer(flight, side) })
+  }
+  const SIDES = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }
+  addEventListener('keydown', event => {
+    if (!isPlaying || event.ctrlKey || event.metaKey || event.altKey) return
+    if (event.code in SIDES) { event.preventDefault(); if (!event.repeat) press(SIDES[event.code]) }
+    if (event.code === 'ArrowUp' || event.code === 'KeyW' || (event.code === 'Space' && !event.target.closest?.('button'))) { event.preventDefault(); if (!event.repeat) fire() }
+  })
+  addEventListener('keyup', event => { if (SIDES[event.code] === held) release() })
+  addEventListener('blur', release)
+  // 서버가 보낸 새 그림마다 부른다
+  const followScene = next => {
+    words = next.words ?? words
+    locale = next.locale
+    ui.play.textContent = words.play
+    ui.left.textContent = words.left
+    ui.launch.textContent = words.launch
+    ui.right.textContent = words.right
+    ui.stop.textContent = words.stop
+    if (!next.isAsleep) stopGame()
+    ui.play.hidden = !canPlay || !next.isAsleep || isPlaying
+    if (isPlaying) draw()
+  }
+</script>
+<script>
+  const office = document.getElementById('office')
+  const status = document.getElementById('status')
+  const offline = document.getElementById('offline')
+  const log = document.getElementById('log')
+  const stream = new EventSource(`/stream${location.search}&lang=${encodeURIComponent((navigator.languages ?? [navigator.language]).join(','))}`)
+  let drawn = ''
+  let gone
+
+  stream.onopen = () => { offline.hidden = true }
+  stream.onerror = () => {
+    offline.hidden = false
+    if (!gone) return
+    for (const mark of office.querySelectorAll('.office-presence')) mark.innerHTML = gone.pill
+    for (const mark of office.querySelectorAll('.office-dot')) mark.innerHTML = gone.dot
+    // 다시 연결되면 같은 그림이라도 새로 그려서 상태를 되돌린다
+    drawn = ''
+  }
+  stream.onmessage = message => {
+    const next = JSON.parse(message.data)
+    gone = next.gone
+    // 같은 그림을 다시 넣으면 걷는 애니메이션이 처음부터 다시 돈다
+    if (next.svg !== drawn) {
+      office.innerHTML = next.svg
+      drawn = next.svg
+    }
+    status.textContent = next.headline
+    followScene(next)
+    offline.textContent = next.offline
+    document.title = next.title
+    document.documentElement.lang = next.locale
+    log.replaceChildren(...next.log.map(line => {
+      const item = document.createElement('li')
+      item.textContent = line
+      return item
+    }))
+  }
+</script>
+</body>
+</html>

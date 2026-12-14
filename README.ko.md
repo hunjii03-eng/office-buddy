@@ -22,6 +22,13 @@
 
 > **그림이 나오는 곳:** 사무실과 게임 그림은 Claude 데스크톱 앱에서 나옵니다. 터미널에서는 글로만 보이고 게임은 없습니다. VS Code에도 게임은 없으며, VS Code와 모바일 앱에서는 시험하지 않았습니다.
 
+## Codex, Grok 버전
+
+같은 사무실을 브라우저 페이지로 보여 줍니다. 훅과 작은 로컬 서버를 쓰고, Node.js 24 이상이 필요합니다.
+
+- **[OpenAI Codex](https://github.com/hunjii03-eng/office-buddy/tree/main/codex):** 실제 Codex CLI에 가짜 모델을 붙여 시험했고, 로그인한 계정으로는 아직 시험하지 않았습니다.
+- **[Grok Build](https://github.com/hunjii03-eng/office-buddy/tree/main/grok):** 흉내 낸 이벤트로만 시험했고, 실제 Grok Build에서는 아직 돌려 보지 않았습니다.
+
 ## 조금 더 길게 보기
 
 ![연결이 끊기면 나오는 우주선 게임, 그리고 검색하고 파일을 고치고 명령을 실행한 뒤 보고서를 내는 사무실 캐릭터](docs/demo.gif)

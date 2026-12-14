@@ -24,6 +24,13 @@ It needs no account of its own and no server. The scene is drawn inside Claude C
 
 > **Where the pictures show:** the Claude desktop app draws the office and the game. In a terminal, the panel is text only and there is no game. VS Code has no game either, and neither VS Code nor the mobile app has been tested.
 
+## Codex and Grok editions
+
+The same office in a browser page, fed by hooks and a small local server. Needs Node.js 24 or newer.
+
+- **[OpenAI Codex](https://github.com/hunjii03-eng/office-buddy/tree/main/codex):** tested with the real Codex CLI and a scripted stand-in for the model, not with a signed-in account.
+- **[Grok Build](https://github.com/hunjii03-eng/office-buddy/tree/main/grok):** tested with simulated events only, not yet with a real Grok Build.
+
 ## A longer look
 
 ![The rocket game that appears when the connection drops, then the office character searching, editing a file, running a command and handing in a report](docs/demo.gif)
@@ -111,4 +118,4 @@ Any note helps, good or bad: [open a feedback issue](https://github.com/hunjii03
 
 ## License
 
-MIT. See [LICENSE](LICENSE). This is an independent project, not made or endorsed by Anthropic.
+MIT. See [LICENSE](LICENSE). This is an independent project, not made or endorsed by Anthropic, OpenAI or xAI.
