@@ -1,5 +1,13 @@
 {
   "name": "office-buddy",
-  "owner": { "name": "Jaehyun Kim" },
-  "plugins": [{ "name": "office-buddy", "source": "./" }]
+  "owner": {
+    "name": "Jaehyun Kim"
+  },
+  "description": "office-buddy: a Claude Code mod that shows Claude's work as a character in a little office",
+  "plugins": [
+    {
+      "name": "office-buddy",
+      "source": "./"
+    }
+  ]
 }
